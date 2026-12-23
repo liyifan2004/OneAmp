@@ -38,7 +38,7 @@
 - **`:app`** —— Android 层：`EffectController`（LoudnessEnhancer 封装）、`BoostService`（前台服务）、`BootReceiver`、`SettingsStore`（SharedPreferences）、`MainActivity` + Compose UI + `ui/theme/OneAmpTheme.kt`
 - 依赖方向只有一条：`:app → :core`
 - 包名 / applicationId：`com.liyifan.oneamp`
-- 依赖仅限 OneWake `app` 的子集：`core-ktx`、`activity-compose`、Compose BOM（`ui`、`ui-graphics`、`ui-tooling-preview`、`material3`、`ui-tooling` debug、`ui-test-manifest` debug）、测试：`junit`、`androidx-test-ext-junit`、`androidx-test-core-ktx`、`robolectric`、`roborazzi`、`roborazzi-compose`、`roborazzi-junit-rule`。参考 `~/Projects/OneWake/app/build.gradle.kts` 与 `~/Projects/OneWake/gradle/libs.versions.toml`（已复制到本仓库），改 namespace/applicationId 与包名即可。**不引入其他第三方库。**
+- 依赖仅限 OneWake `app` 的子集：`core-ktx`、`activity-compose`、Compose BOM（`ui`、`ui-graphics`、`ui-tooling-preview`、`material3`、`ui-tooling` debug、`ui-test-manifest` debug）、测试：`junit`、`androidx-test-ext-junit`、`androidx-test-core-ktx`、`androidx-compose-ui-test-junit4`（截图测试的 `createComposeRule` 需要）、`robolectric`、`roborazzi`、`roborazzi-compose`、`roborazzi-junit-rule`。参考 `~/Projects/OneWake/app/build.gradle.kts` 与 `~/Projects/OneWake/gradle/libs.versions.toml`（已复制到本仓库），改 namespace/applicationId 与包名即可。**不引入其他第三方库。**
 
 ## 3. core 模型与规则
 
@@ -152,6 +152,13 @@ Scaffold(containerColor = colorScheme.background)
 截图命令：`./gradlew recordRoborazziDebug`（输出 `app/src/test/screenshots/`，4 张）。
 
 **门禁必须证明能失败**：先故意写坏一处（如在 UI 里加 `Color(0xFF000000)`）确认 `check-design.sh` 变红，再恢复。
+
+### 7.1 主控决策（2026-12-23，M1 验收后）
+
+- 依赖清单补 `androidx-compose-ui-test-junit4`（截图测试必需，已补入 §2）。
+- `ERROR` 时把持久化 `enabled` 置为 `false`，避免重启后反复报错；R6 不变。
+- `getTargetGain()` 在 API 35/36 返回 `float`，回读用 `roundToInt()` 得 mB；真机若回读异常再修。
+- 截图 4 张主控看图验收通过（`app/src/test/screenshots/`）。
 
 ## 8. 任务卡
 
