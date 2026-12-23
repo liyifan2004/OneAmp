@@ -47,6 +47,15 @@ class GainPolicyTest {
     }
 
     @Test
+    fun dbFromPercent_matches_logarithm() {
+        assertEquals(0f, GainPolicy.dbFromPercent(100), 0.001f)
+        assertEquals(3.52f, GainPolicy.dbFromPercent(150), 0.01f)
+        assertEquals(6.02f, GainPolicy.dbFromPercent(200), 0.01f)
+        assertEquals(7.96f, GainPolicy.dbFromPercent(250), 0.01f)
+        assertEquals(9.54f, GainPolicy.dbFromPercent(300), 0.01f)
+    }
+
+    @Test
     fun percentFromMb_matches_spec_table() {
         assertEquals(100, GainPolicy.percentFromMb(0))
         assertEquals(150, GainPolicy.percentFromMb(352))

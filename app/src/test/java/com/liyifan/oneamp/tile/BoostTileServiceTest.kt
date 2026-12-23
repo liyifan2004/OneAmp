@@ -1,5 +1,5 @@
 // [INPUT]: 依赖 JUnit、Robolectric（AndroidJUnit4/ApplicationProvider/Robolectric/Shadows）、BoostTileService、SettingsStore、BoostState/EffectStatus 与 BoostService
-// [OUTPUT]: 提供 BoostTileService 测试：onClick 在关闭态按持久化 percent 开启并启动 BoostService START，在开启态走 DISABLE 动作停用并写回 enabled=false，onStartListening 无磁贴时安全
+// [OUTPUT]: 提供 BoostTileService 测试：onClick 在关闭态按持久化 percent 开启并立即乐观显示目标态，在开启态走 DISABLE 动作停用并立即乐观显示已关闭，onStartListening 无磁贴时安全
 // [POS]: app 磁贴单元测试。覆盖 04-快捷设置磁贴规格.md T1/T2 的点击分支与状态同步入口。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp.tile
@@ -48,6 +48,9 @@ class BoostTileServiceTest {
         val started = shadowOf(application).nextStartedService
         assertEquals(BoostService::class.java.name, started?.component?.className)
         assertEquals(BoostService.ACTION_START, started?.action)
+        val tile = service.qsTile
+        assertEquals(Tile.STATE_ACTIVE, tile?.state)
+        assertEquals("250%", tile?.subtitle)
     }
 
     @Test
@@ -62,6 +65,9 @@ class BoostTileServiceTest {
         val started = shadowOf(application).nextStartedService
         assertEquals(BoostService::class.java.name, started?.component?.className)
         assertEquals(BoostService.ACTION_DISABLE, started?.action)
+        val tile = service.qsTile
+        assertEquals(Tile.STATE_INACTIVE, tile?.state)
+        assertEquals("已关闭", tile?.subtitle)
     }
 
     @Test

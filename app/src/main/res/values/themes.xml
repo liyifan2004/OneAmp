@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+[INPUT]: 无外部依赖
+[OUTPUT]: 定义 Theme.Transparent：透明窗口、无标题、无进出动画，供 BoostToggleActivity 无界面跳板使用
+[POS]: app 唯一的 XML 主题资源。只服务无界面跳板；Compose 页面主题由 OneAmpTheme.kt 提供。
+[PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+-->
+<resources>
+    <style name="Theme.Transparent" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+</resources>

@@ -1,5 +1,5 @@
-// [INPUT]: 依赖 Compose UI Test（createComposeRule、onNodeWithText、onAllNodesWithText、assertIsNotEnabled、performClick）、AndroidJUnit4、Robolectric @Config、MainScreen、BoostUiState/EffectStatus、GainPolicy、UpdateUiState/UpdatePhase 与 UpdateErrorKind
-// [OUTPUT]: 提供主界面文案测试：放大状态文案、设备卡「添加到控制中心」按钮回调，以及软件更新卡在 IDLE/CHECKING/AVAILABLE/DOWNLOADING/VERIFYING/READY/INSTALLING_EXTERNAL/ERROR 各阶段的文案与按钮
+// [INPUT]: 依赖 Compose UI Test（createComposeRule、onNodeWithText、onAllNodesWithText、assertIsNotEnabled、performClick）、AndroidJUnit4、Robolectric @Config、MainScreen、BackgroundGuideState/Actions、BoostUiState/EffectStatus、GainPolicy、UpdateUiState/UpdatePhase 与 UpdateErrorKind
+// [OUTPUT]: 提供主界面测试：放大状态文案、engineName 显示、设备卡「添加到控制中心」与「后台与权限」按钮回调、后台与权限弹层打开态与三个操作回调，以及软件更新卡各阶段文案与按钮
 // [POS]: app 界面状态文案单元测试。覆盖 02-MVP规格.md §6 与 03-自动更新规格.md §7 的文案表。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp.ui
@@ -34,6 +34,8 @@ class MainScreenTest {
         updateState: UpdateUiState = UpdateUiState(currentVersionName = "0.1.0"),
         installPermissionGranted: Boolean = true,
         onAddToQuickSettings: () -> Unit = {},
+        backgroundGuide: BackgroundGuideState = BackgroundGuideState(),
+        backgroundGuideActions: BackgroundGuideActions = BackgroundGuideActions(),
     ) {
         composeRule.setContent {
             OneAmpTheme {
@@ -45,6 +47,8 @@ class MainScreenTest {
                     updateState = updateState,
                     installPermissionGranted = installPermissionGranted,
                     onAddToQuickSettings = onAddToQuickSettings,
+                    backgroundGuide = backgroundGuide,
+                    backgroundGuideActions = backgroundGuideActions,
                 )
             }
         }
@@ -67,6 +71,45 @@ class MainScreenTest {
     )
 
     @Test
+    fun device_card_shows_background_permissions_button_and_invokes_callback() {
+        var clicked = false
+        render(idleBoost(), backgroundGuideActions = BackgroundGuideActions(onOpenSheet = { clicked = true }))
+        composeRule.onNodeWithText("后台与权限").performClick()
+        assert(clicked)
+    }
+
+    @Test
+    fun background_guide_sheet_shows_three_entries_and_invokes_actions() {
+        var batteryClicked = false
+        var detailsClicked = false
+        var notificationClicked = false
+        render(
+            idleBoost(),
+            backgroundGuide = BackgroundGuideState(
+                visible = true,
+                batteryOptimizationIgnored = false,
+                notificationsGranted = false,
+            ),
+            backgroundGuideActions = BackgroundGuideActions(
+                onRequestBatteryOptimization = { batteryClicked = true },
+                onOpenAppDetails = { detailsClicked = true },
+                onRequestNotificationPermission = { notificationClicked = true },
+            ),
+        )
+        composeRule.onNodeWithText("电池优化").assertExists()
+        composeRule.onNodeWithText("未允许").assertExists()
+        composeRule.onNodeWithText("后台自启动").assertExists()
+        composeRule.onNodeWithText("通知权限").assertExists()
+        composeRule.onNodeWithText("未授权").assertExists()
+        composeRule.onNodeWithText("去允许").performClick()
+        composeRule.onNodeWithText("打开应用信息").performClick()
+        composeRule.onNodeWithText("允许通知").performClick()
+        assert(batteryClicked)
+        assert(detailsClicked)
+        assert(notificationClicked)
+    }
+
+    @Test
     fun running_state_shows_percent_db_and_running_status() {
         render(
             BoostUiState(
@@ -80,7 +123,7 @@ class MainScreenTest {
         composeRule.onNodeWithText("200%").assertExists()
         composeRule.onNodeWithText("+6.0 dB").assertExists()
         composeRule.onNodeWithText("正在放大 · 后台常驻中").assertExists()
-        composeRule.onNodeWithText("LoudnessEnhancer").assertExists()
+        composeRule.onNodeWithText("DynamicsProcessing").assertExists()
         composeRule.onNodeWithText("内置扬声器").assertExists()
     }
 

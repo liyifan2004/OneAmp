@@ -11,8 +11,8 @@
 | `03-自动更新规格.md` | **自动更新唯一事实源**：版本契约、检查 / 下载 / 校验 / 安装、更新卡 UI、发布脚本 |
 | `04-快捷设置磁贴规格.md` | **控制中心磁贴唯一事实源**：`BoostTileService`、磁贴展示映射、长按进 App、添加到控制中心 |
 | `05-M4-体验修复.md` | **M4 修复唯一事实源**：增益引擎（DynamicsProcessing → Equalizer → LoudnessEnhancer）、磁贴即时反馈与冷启动、Toast、后台与权限引导 |
-| `core/` | 纯 Kotlin JVM：`GainPolicy`、`BoostSettings` + `BoostSettingsCodec`、`TilePresentation`、`VersionNames`、`ReleaseLocation`、`ResumeDecision`、`UpdateErrorKind` + `retryable` |
-| `app/` | Android：`OneAmpApplication`、`EffectController`、`BoostService`、`BootReceiver`、`SettingsStore`、Compose UI（含软件更新卡与「添加到控制中心」按钮）、主题、`tile/` 包（`BoostTileService` / `TileRefresh`）、`update/` 包（检查 / 下载 / 校验 / 安装 / 状态机） |
+| `core/` | 纯 Kotlin JVM：`GainPolicy`、`BoostSettings` + `BoostSettingsCodec`、`TilePresentation`、`TileToggle`、`ToggleToast`、`VersionNames`、`ReleaseLocation`、`ResumeDecision`、`UpdateErrorKind` + `retryable` |
+| `app/` | Android：`OneAmpApplication`、`MainActivity`、`BoostToggleActivity`（磁贴透明跳板）、`EffectController` + 三个增益引擎（DynamicsProcessing / Equalizer / LoudnessEnhancer）、`BoostService`、`BoostCommands`、`BoostToast`、`BootReceiver`、`SettingsStore`、`GuideStore`、Compose UI（含软件更新卡、「添加到控制中心」「后台与权限」及后台与权限 bottom sheet）、主题、`tile/` 包（`BoostTileService` / `TileRefresh`）、`update/` 包（检查 / 下载 / 校验 / 安装 / 状态机） |
 | `scripts/gate.sh` | 一条命令跑完门禁 |
 | `scripts/check-deps.sh` | 依赖方向 + 网络边界（只允许 `app/update/` 内调网络；禁第三方网络库） |
 | `scripts/check-design.sh` | 第零原则自动门禁（禁自定义颜色/字号/形状/渐变） |

@@ -1,5 +1,5 @@
 // [INPUT]: 依赖 Context/Intent/AudioManager、:core 的 GainPolicy、SettingsStore、BoostState、EffectStatus、OutputDeviceName 与 BoostService
-// [OUTPUT]: 提供 BoostCommands：syncState 从持久化与输出设备同步界面状态，previewPercent 仅更新预览，commitPercent 落点持久化并按需下发增益更新，setEnabled 执行开关（R1/R2），disableViaService 走 DISABLE 动作停用（T1）与 refreshOutputDevice
+// [OUTPUT]: 提供 BoostCommands：syncState 从持久化与输出设备同步界面状态，previewPercent 仅更新预览，commitPercent 落点持久化并按需下发增益更新，setEnabled 执行开关（R1/R2，开启失败不留脏持久化），disableViaService 走 DISABLE 动作停用（T1）与 refreshOutputDevice
 // [POS]: app 界面与持久化、服务之间的唯一命令入口。MainActivity 只调用它；服务写入的状态由 BoostState 回读。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp.service
@@ -62,38 +62,36 @@ object BoostCommands {
     }
 
     fun setEnabled(context: Context, enabled: Boolean) {
-        val store = SettingsStore(context)
-        val settings = store.load().copy(enabled = enabled)
-        store.save(settings)
         if (enabled) {
-            if (BoostState.current().status == EffectStatus.RUNNING) {
-                BoostState.update { it.copy(enabled = true, percent = settings.percent) }
-            } else {
-                BoostState.update {
-                    it.copy(
-                        enabled = true,
-                        percent = settings.percent,
-                        effectiveMb = GainPolicy.mbFromPercent(settings.percent),
-                        status = EffectStatus.IDLE,
-                        outputDeviceName = currentOutputDeviceName(context),
-                    )
-                }
-                BoostService.start(context)
-            }
+            enable(context)
         } else {
-            BoostState.update {
-                it.copy(
-                    enabled = false,
-                    status = EffectStatus.IDLE,
-                    effectiveMb = GainPolicy.mbFromPercent(it.percent),
-                )
-            }
-            BoostService.stop(context)
+            disable(context)
         }
     }
 
-    // T1：停用与通知「关闭」动作同一路径，发给 BoostService 的 DISABLE。
-    fun disableViaService(context: Context) {
+    // 开启前先启动服务：后台启动被拒时抛出异常，持久化与界面状态保持原样，磁贴可安全回滚。
+    private fun enable(context: Context) {
+        val store = SettingsStore(context)
+        val settings = store.load().copy(enabled = true)
+        if (BoostState.current().status == EffectStatus.RUNNING) {
+            store.save(settings)
+            BoostState.update { it.copy(enabled = true, percent = settings.percent) }
+            return
+        }
+        BoostService.start(context, userInitiated = true)
+        store.save(settings)
+        BoostState.update {
+            it.copy(
+                enabled = true,
+                percent = settings.percent,
+                effectiveMb = GainPolicy.mbFromPercent(settings.percent),
+                status = EffectStatus.IDLE,
+                outputDeviceName = currentOutputDeviceName(context),
+            )
+        }
+    }
+
+    private fun disable(context: Context) {
         val store = SettingsStore(context)
         store.save(store.load().copy(enabled = false))
         BoostState.update {
@@ -103,8 +101,22 @@ object BoostCommands {
                 effectiveMb = GainPolicy.mbFromPercent(it.percent),
             )
         }
+        BoostService.stop(context)
+    }
+
+    // T1：停用与通知「关闭」动作同一路径，发给 BoostService 的 DISABLE。先发命令再写状态，失败时不留脏持久化。
+    fun disableViaService(context: Context) {
         val intent = Intent(context, BoostService::class.java).setAction(BoostService.ACTION_DISABLE)
         context.startService(intent)
+        val store = SettingsStore(context)
+        store.save(store.load().copy(enabled = false))
+        BoostState.update {
+            it.copy(
+                enabled = false,
+                status = EffectStatus.IDLE,
+                effectiveMb = GainPolicy.mbFromPercent(it.percent),
+            )
+        }
     }
 
     private fun currentOutputDeviceName(context: Context): String {

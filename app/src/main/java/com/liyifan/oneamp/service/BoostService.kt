@@ -1,5 +1,5 @@
 // [INPUT]: 依赖 Android 的 Service/Handler/AudioManager/AudioDeviceCallback/ServiceInfo、ContextCompat、:core 的 GainPolicy、EffectController、OutputDeviceName、BoostNotification、SettingsStore 与 BoostState
-// [OUTPUT]: 提供前台服务 BoostService（specialUse）：START/APPLY/UPDATE_GAIN/DISABLE 动作处理、常驻通知、输出设备变化重建（R4）、失败延迟 300ms 重试 1 次（R12）与 START_STICKY 自恢复（R5）
+// [OUTPUT]: 提供前台服务 BoostService（specialUse）：START/UPDATE_GAIN/DISABLE 动作处理、按探测顺序应用引擎并回写 engineName、常驻通知、输出设备变化重建（R4）、失败延迟 300ms 重试 1 次（R12）、START_STICKY 自恢复（R5）与用户切换 Toast（D）
 // [POS]: app 效果器与全局通道的唯一持有者（R1/R4/R5/R7/R11/R12）。onDestroy 先释放效果器并撤销通知；进程死亡后由系统以空 Intent 重启并读取设置恢复。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp.service
@@ -18,6 +18,7 @@ import android.os.Looper
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.liyifan.oneamp.core.GainPolicy
+import com.liyifan.oneamp.core.ToastMessage
 import com.liyifan.oneamp.data.SettingsStore
 import com.liyifan.oneamp.effect.EffectController
 import com.liyifan.oneamp.effect.EffectException
@@ -32,6 +33,7 @@ class BoostService : Service() {
     private lateinit var settingsStore: SettingsStore
     private lateinit var notification: BoostNotification
     private var deviceCallbackRegistered = false
+    private var userInitiated = false
 
     private val deviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
@@ -55,10 +57,12 @@ class BoostService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = when (intent?.action) {
         ACTION_DISABLE -> {
+            userInitiated = false
             handleDisable()
             START_NOT_STICKY
         }
         ACTION_SET_GAIN -> {
+            userInitiated = false
             if (!handleSetGain()) {
                 stopSelf()
                 START_NOT_STICKY
@@ -67,6 +71,7 @@ class BoostService : Service() {
             }
         }
         else -> {
+            userInitiated = intent?.getBooleanExtra(EXTRA_USER_INITIATED, false) == true
             handleStartFromSettings()
             START_STICKY
         }
@@ -118,7 +123,7 @@ class BoostService : Service() {
         }
         val mb = GainPolicy.mbFromPercent(state.percent)
         try {
-            val effectiveMb = effectController.updateGain(mb)
+            val effectiveMb = effectController.updateGain(state.percent)
             BoostState.update { it.copy(effectiveMb = effectiveMb) }
             notification.update(state.percent)
         } catch (error: EffectException) {
@@ -141,6 +146,7 @@ class BoostService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE)
         notification.cancel()
         stopSelf()
+        BoostToast.show(this, ToastMessage.DISABLED)
     }
 
     private fun onOutputDevicesChanged() {
@@ -159,17 +165,19 @@ class BoostService : Service() {
         handler.removeCallbacksAndMessages(null)
         val mb = GainPolicy.mbFromPercent(percent)
         try {
-            val effectiveMb = effectController.apply(mb)
+            val applied = effectController.apply(percent)
             BoostState.update {
                 it.copy(
                     enabled = true,
                     percent = percent,
-                    effectiveMb = effectiveMb,
+                    effectiveMb = applied.effectiveMb,
                     status = EffectStatus.RUNNING,
                     outputDeviceName = currentOutputDeviceName(),
+                    engineName = applied.engineName,
                 )
             }
             notification.update(percent)
+            notifyEnabledOnce(percent)
         } catch (error: EffectException) {
             Log.w(TAG, "应用全局响度增强失败", error)
             effectController.release()
@@ -183,6 +191,10 @@ class BoostService : Service() {
 
     private fun enterError(percent: Int, requestedMb: Int) {
         effectController.release()
+        if (userInitiated) {
+            userInitiated = false
+            BoostToast.show(this, ToastMessage.UNSUPPORTED)
+        }
         settingsStore.save(settingsStore.load().copy(enabled = false))
         BoostState.update {
             it.copy(
@@ -207,6 +219,14 @@ class BoostService : Service() {
         }
     }
 
+    private fun notifyEnabledOnce(percent: Int) {
+        if (!userInitiated) {
+            return
+        }
+        userInitiated = false
+        BoostToast.show(this, ToastMessage.ENABLED, percent)
+    }
+
     private fun currentOutputDeviceName(): String = OutputDeviceName.current(audioManager)
 
     companion object {
@@ -214,12 +234,15 @@ class BoostService : Service() {
         const val ACTION_SET_GAIN = "com.liyifan.oneamp.action.SET_GAIN"
         const val ACTION_DISABLE = "com.liyifan.oneamp.action.DISABLE"
         const val NOTIFICATION_ID = 2001
+        const val EXTRA_USER_INITIATED = "com.liyifan.oneamp.extra.USER_INITIATED"
 
         const val RETRY_DELAY_MS = 300L
         private const val TAG = "BoostService"
 
-        fun start(context: Context) {
-            val intent = Intent(context, BoostService::class.java).setAction(ACTION_START)
+        fun start(context: Context, userInitiated: Boolean = false) {
+            val intent = Intent(context, BoostService::class.java)
+                .setAction(ACTION_START)
+                .putExtra(EXTRA_USER_INITIATED, userInitiated)
             ContextCompat.startForegroundService(context, intent)
         }
 

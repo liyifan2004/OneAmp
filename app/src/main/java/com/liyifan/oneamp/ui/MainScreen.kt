@@ -1,5 +1,5 @@
-// [INPUT]: 依赖 Compose Material3 官方组件与令牌、:core 的 GainPolicy/UpdateErrorKind、BoostUiState/EffectStatus、UpdateUiState/UpdatePhase 与 R.string
-// [OUTPUT]: 提供无状态单页界面 MainScreen：主数字与 dB、放大倍数卡、设备信息卡（含「添加到控制中心」TextButton 回调）、软件更新卡（按 UpdatePhase 渲染，回调来自 UpdateActions）
+// [INPUT]: 依赖 Compose Material3 官方组件与令牌（含 ModalBottomSheet）、:core 的 GainPolicy/UpdateErrorKind、BoostUiState/EffectStatus、UpdateUiState/UpdatePhase、BackgroundGuideState/Actions 与 R.string
+// [OUTPUT]: 提供无状态单页界面 MainScreen：主数字与 dB、放大倍数卡、设备信息卡（效果器显示 state.engineName，底部「添加到控制中心」「后台与权限」两个 TextButton）、按 visible 渲染的 M3 ModalBottomSheet 后台与权限弹层、软件更新卡（按 UpdatePhase 渲染）
 // [POS]: app 唯一页面。MainActivity 负责状态收集与回调接线，截图测试直接渲染它；只使用 M3 组件与令牌，无自定义颜色/字号/形状。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp.ui
@@ -16,10 +16,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -55,6 +57,8 @@ fun MainScreen(
     updateActions: UpdateActions = UpdateActions(),
     installPermissionGranted: Boolean = true,
     onAddToQuickSettings: () -> Unit = {},
+    backgroundGuide: BackgroundGuideState = BackgroundGuideState(),
+    backgroundGuideActions: BackgroundGuideActions = BackgroundGuideActions(),
 ) {
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
         Column(
@@ -74,13 +78,100 @@ fun MainScreen(
                 onEnabledChange = onEnabledChange,
             )
             Spacer(Modifier.height(16.dp))
-            DeviceCard(state = state, onAddToQuickSettings = onAddToQuickSettings)
+            DeviceCard(
+                state = state,
+                onAddToQuickSettings = onAddToQuickSettings,
+                onOpenBackgroundGuide = backgroundGuideActions.onOpenSheet,
+            )
             Spacer(Modifier.height(16.dp))
             UpdateCard(
                 state = updateState,
                 actions = updateActions,
                 installPermissionGranted = installPermissionGranted,
             )
+        }
+    }
+    if (backgroundGuide.visible) {
+        BackgroundGuideSheet(
+            state = backgroundGuide,
+            actions = backgroundGuideActions,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BackgroundGuideSheet(
+    state: BackgroundGuideState,
+    actions: BackgroundGuideActions,
+) {
+    ModalBottomSheet(onDismissRequest = actions.onDismissSheet) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.guide_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            GuideItem(
+                title = stringResource(R.string.guide_battery_title),
+                status = stringResource(
+                    if (state.batteryOptimizationIgnored) {
+                        R.string.guide_battery_allowed
+                    } else {
+                        R.string.guide_battery_denied
+                    },
+                ),
+                actionLabel = stringResource(R.string.guide_battery_action),
+                onAction = actions.onRequestBatteryOptimization,
+            )
+            GuideItem(
+                title = stringResource(R.string.guide_autostart_title),
+                status = stringResource(R.string.guide_autostart_hint),
+                actionLabel = stringResource(R.string.guide_autostart_action),
+                onAction = actions.onOpenAppDetails,
+            )
+            GuideItem(
+                title = stringResource(R.string.guide_notification_title),
+                status = stringResource(
+                    if (state.notificationsGranted) {
+                        R.string.guide_notification_granted
+                    } else {
+                        R.string.guide_notification_denied
+                    },
+                ),
+                actionLabel = stringResource(R.string.guide_notification_action),
+                onAction = actions.onRequestNotificationPermission,
+            )
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun GuideItem(
+    title: String,
+    status: String,
+    actionLabel: String,
+    onAction: () -> Unit,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = typography.titleMedium, color = colorScheme.onSurface)
+            Text(text = status, style = typography.bodyMedium, color = colorScheme.onSurfaceVariant)
+        }
+        TextButton(onClick = onAction) {
+            Text(text = actionLabel)
         }
     }
 }
@@ -186,7 +277,11 @@ private fun SliderBoundsRow() {
 }
 
 @Composable
-private fun DeviceCard(state: BoostUiState, onAddToQuickSettings: () -> Unit) {
+private fun DeviceCard(
+    state: BoostUiState,
+    onAddToQuickSettings: () -> Unit,
+    onOpenBackgroundGuide: () -> Unit,
+) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -194,14 +289,19 @@ private fun DeviceCard(state: BoostUiState, onAddToQuickSettings: () -> Unit) {
         ) {
             InfoRow(
                 label = stringResource(R.string.info_effect),
-                value = stringResource(R.string.info_effect_value),
+                value = state.engineName,
             )
             InfoRow(
                 label = stringResource(R.string.info_output_device),
                 value = state.outputDeviceName,
             )
-            TextButton(onClick = onAddToQuickSettings) {
-                Text(text = stringResource(R.string.add_to_quick_settings))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onAddToQuickSettings) {
+                    Text(text = stringResource(R.string.add_to_quick_settings))
+                }
+                TextButton(onClick = onOpenBackgroundGuide) {
+                    Text(text = stringResource(R.string.background_permissions))
+                }
             }
         }
     }

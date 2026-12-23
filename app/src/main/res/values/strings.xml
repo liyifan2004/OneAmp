@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 [INPUT]: 无外部依赖
-[OUTPUT]: 提供应用名、通知渠道与常驻通知、主界面、快捷设置磁贴标签与软件更新卡全部中文文案
+[OUTPUT]: 提供应用名、通知渠道与常驻通知、主界面、快捷设置磁贴标签、切换 Toast、后台与权限底部弹层与软件更新卡全部中文文案
 [POS]: app 模块唯一的字符串资源。Compose UI、BoostNotification 与 manifest 磁贴标签统一从这里取文案。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 -->
@@ -9,6 +9,24 @@
     <string name="app_name">OneAmp</string>
     <string name="tile_label">OneAmp</string>
     <string name="add_to_quick_settings">添加到控制中心</string>
+    <string name="background_permissions">后台与权限</string>
+
+    <string name="toast_enabled">OneAmp 已开启 · 放大 %1$s</string>
+    <string name="toast_disabled">OneAmp 已关闭</string>
+    <string name="toast_unsupported">OneAmp：本机不支持</string>
+
+    <string name="guide_title">后台与权限</string>
+    <string name="guide_battery_title">电池优化</string>
+    <string name="guide_battery_allowed">已允许</string>
+    <string name="guide_battery_denied">未允许</string>
+    <string name="guide_battery_action">去允许</string>
+    <string name="guide_autostart_title">后台自启动</string>
+    <string name="guide_autostart_hint">在 应用信息 → 自启动 / 后台运行 里允许 OneAmp；最近任务里下拉 OneAmp 卡片锁定</string>
+    <string name="guide_autostart_action">打开应用信息</string>
+    <string name="guide_notification_title">通知权限</string>
+    <string name="guide_notification_granted">已授权</string>
+    <string name="guide_notification_denied">未授权</string>
+    <string name="guide_notification_action">允许通知</string>
 
     <string name="notification_channel_name">放大状态</string>
     <string name="notification_channel_description">常驻显示当前放大倍数与快捷关闭</string>
@@ -21,7 +39,6 @@
     <string name="status_unsupported">本机不支持全局响度增强</string>
     <string name="status_paused">已暂停</string>
     <string name="info_effect">效果器</string>
-    <string name="info_effect_value">LoudnessEnhancer</string>
     <string name="info_output_device">输出设备</string>
 
     <string name="update_section">软件更新</string>
