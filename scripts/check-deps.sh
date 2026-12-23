@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# 依赖方向与禁网检查：
+# 依赖方向与网络边界检查（2026-12-23 起允许自动更新使用的 INTERNET）：
 #   1. :core 不得出现 android.* 依赖；:app -> :core 单向依赖。
-#   2. 仓库源码、清单与合并清单不得出现 INTERNET 权限或联网调用。
+#   2. 不引入第三方网络库；源码中的网络调用只允许出现在 app 的 update 包内。
+#   3. :core 不得出现网络调用。
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -34,31 +35,29 @@ if grep -q 'project(":app")' core/build.gradle.kts; then
     fail ":core 不得依赖 :app"
 fi
 
-# --- 2. 禁网 ---
-if grep -rn 'android.permission.INTERNET' \
-    --include='*.xml' --include='*.kt' --include='*.java' --include='*.kts' --include='*.gradle' \
-    --exclude-dir=build --exclude-dir=.gradle --exclude-dir=.git .; then
-    fail "发现 INTERNET 权限声明"
-fi
-
-if [ -d app/build/intermediates ]; then
-    while IFS= read -r manifest; do
-        if grep -q 'android.permission.INTERNET' "$manifest"; then
-            fail "合并清单含 INTERNET 权限：$manifest"
-        fi
-    done < <(find app/build/intermediates -name 'AndroidManifest.xml' 2>/dev/null)
-fi
-
-if grep -rnE '(java\.net\.|HttpURLConnection|okhttp|retrofit|ktor|HttpClient|URLConnection|new[[:space:]]+Socket\(|Socket\()' \
-    --include='*.kt' --include='*.java' --include='*.kts' \
-    --exclude-dir=build --exclude-dir=.gradle --exclude-dir=.git core/src app/src; then
-    fail "发现联网调用"
-fi
-
+# --- 2. 禁第三方网络库 ---
 if grep -rniE '(okhttp|retrofit|ktor|volley)' \
     --include='*.kts' --include='*.toml' \
     --exclude-dir=build --exclude-dir=.gradle --exclude-dir=.git .; then
-    fail "构建配置引入了联网库"
+    fail "构建配置引入了第三方网络库"
+fi
+
+# --- 3. 网络调用只能出现在 app/update 包 ---
+net_pattern='(java\.net\.|HttpURLConnection|URLConnection|HttpsURLConnection|new[[:space:]]+Socket\(|Socket\()'
+
+if grep -rnE "$net_pattern" \
+    --include='*.kt' --include='*.java' \
+    --exclude-dir=build --exclude-dir=.gradle --exclude-dir=.git core/src; then
+    fail ":core 出现了网络调用"
+fi
+
+if [ -d app/src ]; then
+    if grep -rnE "$net_pattern" \
+        --include='*.kt' --include='*.java' \
+        --exclude-dir=build --exclude-dir=.gradle --exclude-dir=.git app/src \
+        | grep -v 'app/src/main/java/com/liyifan/oneamp/update/' | grep -vE ':[[:space:]]*(//|\*)'; then
+        fail "网络调用出现在 app/update 包之外"
+    fi
 fi
 
 if [ "$failed" -ne 0 ]; then
@@ -66,4 +65,4 @@ if [ "$failed" -ne 0 ]; then
     exit 1
 fi
 
-echo "check-deps: 通过（:app -> :core，:core 无 Android 依赖，无 INTERNET 权限与联网调用）"
+echo "check-deps: 通过（:app -> :core，:core 无 Android 依赖，无第三方网络库，网络调用限于 app/update 包）"

@@ -7,3 +7,7 @@ local.properties
 *.iml
 .kotlin/
 .claude/settings.local.json
+
+# release 签名：不入库
+keystore.properties
+keystore/

@@ -8,11 +8,15 @@
 |---|---|
 | `01-设计原则.md` | **第零原则**：审美优先，采用 Material 3 + 动态取色；禁止清单与看图验收 |
 | `02-MVP规格.md` | **MVP 唯一事实源**：范围、模型、规则 R1–R12、UI、门禁、任务卡 |
-| `core/` | 纯 Kotlin JVM：`GainPolicy`、`BoostSettings` + `BoostSettingsCodec` |
-| `app/` | Android：`EffectController`、`BoostService`、`BootReceiver`、`SettingsStore`、Compose UI、主题 |
+| `03-自动更新规格.md` | **自动更新唯一事实源**：版本契约、检查 / 下载 / 校验 / 安装、更新卡 UI、发布脚本 |
+| `core/` | 纯 Kotlin JVM：`GainPolicy`、`BoostSettings` + `BoostSettingsCodec`、（M2 起）`VersionNames` / `ReleaseLocation` / `ResumeDecision` |
+| `app/` | Android：`EffectController`、`BoostService`、`BootReceiver`、`SettingsStore`、Compose UI、主题、（M2 起）`update/` 包 |
 | `scripts/gate.sh` | 一条命令跑完门禁 |
-| `scripts/check-deps.sh` | 依赖方向 + 禁网 |
+| `scripts/check-deps.sh` | 依赖方向 + 网络边界（只允许 `app/update/` 内调网络；禁第三方网络库） |
 | `scripts/check-design.sh` | 第零原则自动门禁（禁自定义颜色/字号/形状/渐变） |
+| `scripts/release.sh` | 发布脚本（M2 新增；主控执行） |
+
+**签名**：`keystore.properties` + `keystore/oneamp-release.jks` 已在本地（gitignore，不入库）；`signingConfigs.release` 从它读取，缺失回退 debug 签名。**执行会话不要碰 keystore 文件、不要生成密钥。**
 
 ## 环境
 
