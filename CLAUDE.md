@@ -10,8 +10,8 @@
 | `02-MVP规格.md` | **MVP 唯一事实源**：范围、模型、规则 R1–R12、UI、门禁、任务卡 |
 | `03-自动更新规格.md` | **自动更新唯一事实源**：版本契约、检查 / 下载 / 校验 / 安装、更新卡 UI、发布脚本 |
 | `04-快捷设置磁贴规格.md` | **控制中心磁贴唯一事实源**：`BoostTileService`、磁贴展示映射、长按进 App、添加到控制中心 |
-| `core/` | 纯 Kotlin JVM：`GainPolicy`、`BoostSettings` + `BoostSettingsCodec`、`VersionNames`、`ReleaseLocation`、`ResumeDecision`、`UpdateErrorKind` + `retryable` |
-| `app/` | Android：`EffectController`、`BoostService`、`BootReceiver`、`SettingsStore`、Compose UI（含软件更新卡）、主题、`update/` 包（检查 / 下载 / 校验 / 安装 / 状态机） |
+| `core/` | 纯 Kotlin JVM：`GainPolicy`、`BoostSettings` + `BoostSettingsCodec`、`TilePresentation`、`VersionNames`、`ReleaseLocation`、`ResumeDecision`、`UpdateErrorKind` + `retryable` |
+| `app/` | Android：`OneAmpApplication`、`EffectController`、`BoostService`、`BootReceiver`、`SettingsStore`、Compose UI（含软件更新卡与「添加到控制中心」按钮）、主题、`tile/` 包（`BoostTileService` / `TileRefresh`）、`update/` 包（检查 / 下载 / 校验 / 安装 / 状态机） |
 | `scripts/gate.sh` | 一条命令跑完门禁 |
 | `scripts/check-deps.sh` | 依赖方向 + 网络边界（只允许 `app/update/` 内调网络；禁第三方网络库） |
 | `scripts/check-design.sh` | 第零原则自动门禁（禁自定义颜色/字号/形状/渐变） |

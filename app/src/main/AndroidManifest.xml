@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-[INPUT]: 依赖 strings.xml 的 app_name、update_file_paths.xml、MainActivity、BoostService、BootReceiver 与 androidx.core.content.FileProvider
-[OUTPUT]: 声明 7 项权限（MODIFY_AUDIO_SETTINGS、POST_NOTIFICATIONS、FOREGROUND_SERVICE、FOREGROUND_SERVICE_SPECIAL_USE、RECEIVE_BOOT_COMPLETED、INTERNET、REQUEST_INSTALL_PACKAGES）、MainActivity、specialUse 前台服务 BoostService、开机/应用更新接收器 BootReceiver 与 FileProvider（authority ${applicationId}.fileprovider）
-[POS]: app 模块的清单单一真相源。INTERNET 与 REQUEST_INSTALL_PACKAGES 仅服务自动更新；FileProvider 只暴露 filesDir/updates/。
+[INPUT]: 依赖 strings.xml 的 app_name/tile_label、ic_tile_boost.xml、update_file_paths.xml、OneAmpApplication、MainActivity、BoostService、BoostTileService、BootReceiver 与 androidx.core.content.FileProvider
+[OUTPUT]: 声明 7 项权限（MODIFY_AUDIO_SETTINGS、POST_NOTIFICATIONS、FOREGROUND_SERVICE、FOREGROUND_SERVICE_SPECIAL_USE、RECEIVE_BOOT_COMPLETED、INTERNET、REQUEST_INSTALL_PACKAGES）、application 类 OneAmpApplication、MainActivity（含 QS_TILE_PREFERENCES 长按入口）、specialUse 前台服务 BoostService、快捷设置磁贴服务 BoostTileService（BIND_QUICK_SETTINGS_TILE）、开机/应用更新接收器 BootReceiver 与 FileProvider（authority ${applicationId}.fileprovider）
+[POS]: app 模块的清单单一真相源。INTERNET 与 REQUEST_INSTALL_PACKAGES 仅服务自动更新；FileProvider 只暴露 filesDir/updates/；BoostTileService 只响应系统控制中心。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -16,6 +16,7 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
+        android:name=".OneAmpApplication"
         android:allowBackup="false"
         android:label="@string/app_name"
         android:supportsRtl="true"
@@ -27,7 +28,21 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
         </activity>
+
+        <service
+            android:name=".tile.BoostTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_boost"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <service
             android:name=".service.BoostService"

@@ -1,5 +1,5 @@
 // [INPUT]: 依赖 Compose Material3 官方组件与令牌、:core 的 GainPolicy/UpdateErrorKind、BoostUiState/EffectStatus、UpdateUiState/UpdatePhase 与 R.string
-// [OUTPUT]: 提供无状态单页界面 MainScreen：主数字与 dB、放大倍数卡、设备信息卡、软件更新卡（按 UpdatePhase 渲染，回调来自 UpdateActions）
+// [OUTPUT]: 提供无状态单页界面 MainScreen：主数字与 dB、放大倍数卡、设备信息卡（含「添加到控制中心」TextButton 回调）、软件更新卡（按 UpdatePhase 渲染，回调来自 UpdateActions）
 // [POS]: app 唯一页面。MainActivity 负责状态收集与回调接线，截图测试直接渲染它；只使用 M3 组件与令牌，无自定义颜色/字号/形状。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp.ui
@@ -54,6 +54,7 @@ fun MainScreen(
     updateState: UpdateUiState,
     updateActions: UpdateActions = UpdateActions(),
     installPermissionGranted: Boolean = true,
+    onAddToQuickSettings: () -> Unit = {},
 ) {
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
         Column(
@@ -73,7 +74,7 @@ fun MainScreen(
                 onEnabledChange = onEnabledChange,
             )
             Spacer(Modifier.height(16.dp))
-            DeviceCard(state)
+            DeviceCard(state = state, onAddToQuickSettings = onAddToQuickSettings)
             Spacer(Modifier.height(16.dp))
             UpdateCard(
                 state = updateState,
@@ -185,7 +186,7 @@ private fun SliderBoundsRow() {
 }
 
 @Composable
-private fun DeviceCard(state: BoostUiState) {
+private fun DeviceCard(state: BoostUiState, onAddToQuickSettings: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -199,6 +200,9 @@ private fun DeviceCard(state: BoostUiState) {
                 label = stringResource(R.string.info_output_device),
                 value = state.outputDeviceName,
             )
+            TextButton(onClick = onAddToQuickSettings) {
+                Text(text = stringResource(R.string.add_to_quick_settings))
+            }
         }
     }
 }

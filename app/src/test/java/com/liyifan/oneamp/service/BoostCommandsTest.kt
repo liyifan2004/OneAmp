@@ -80,6 +80,19 @@ class BoostCommandsTest {
     }
 
     @Test
+    fun disable_via_service_persists_clears_state_and_sends_disable_action() {
+        SettingsStore(application).save(BoostSettings(enabled = true, percent = 200))
+        BoostState.update { it.copy(enabled = true, status = EffectStatus.RUNNING) }
+        BoostCommands.disableViaService(application)
+        assertFalse(SettingsStore(application).load().enabled)
+        assertFalse(BoostState.current().enabled)
+        assertEquals(EffectStatus.IDLE, BoostState.current().status)
+        val started = shadowOf(application).nextStartedService
+        assertEquals(BoostService::class.java.name, started?.component?.className)
+        assertEquals(BoostService.ACTION_DISABLE, started?.action)
+    }
+
+    @Test
     fun sync_state_reads_persisted_settings_when_idle() {
         SettingsStore(application).save(BoostSettings(enabled = true, percent = 150))
         BoostCommands.syncState(application)

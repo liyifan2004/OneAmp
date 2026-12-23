@@ -1,10 +1,11 @@
-// [INPUT]: 依赖 Context/AudioManager、:core 的 GainPolicy、SettingsStore、BoostState、EffectStatus、OutputDeviceName 与 BoostService
-// [OUTPUT]: 提供 BoostCommands：syncState 从持久化与输出设备同步界面状态，previewPercent 仅更新预览，commitPercent 落点持久化并按需下发增益更新，setEnabled 执行开关（R1/R2）与 refreshOutputDevice
+// [INPUT]: 依赖 Context/Intent/AudioManager、:core 的 GainPolicy、SettingsStore、BoostState、EffectStatus、OutputDeviceName 与 BoostService
+// [OUTPUT]: 提供 BoostCommands：syncState 从持久化与输出设备同步界面状态，previewPercent 仅更新预览，commitPercent 落点持久化并按需下发增益更新，setEnabled 执行开关（R1/R2），disableViaService 走 DISABLE 动作停用（T1）与 refreshOutputDevice
 // [POS]: app 界面与持久化、服务之间的唯一命令入口。MainActivity 只调用它；服务写入的状态由 BoostState 回读。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp.service
 
 import android.content.Context
+import android.content.Intent
 import android.media.AudioManager
 import com.liyifan.oneamp.core.GainPolicy
 import com.liyifan.oneamp.data.SettingsStore
@@ -89,6 +90,21 @@ object BoostCommands {
             }
             BoostService.stop(context)
         }
+    }
+
+    // T1：停用与通知「关闭」动作同一路径，发给 BoostService 的 DISABLE。
+    fun disableViaService(context: Context) {
+        val store = SettingsStore(context)
+        store.save(store.load().copy(enabled = false))
+        BoostState.update {
+            it.copy(
+                enabled = false,
+                status = EffectStatus.IDLE,
+                effectiveMb = GainPolicy.mbFromPercent(it.percent),
+            )
+        }
+        val intent = Intent(context, BoostService::class.java).setAction(BoostService.ACTION_DISABLE)
+        context.startService(intent)
     }
 
     private fun currentOutputDeviceName(context: Context): String {

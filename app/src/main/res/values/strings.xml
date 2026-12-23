@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 [INPUT]: 无外部依赖
-[OUTPUT]: 提供应用名、通知渠道与常驻通知、主界面与软件更新卡全部中文文案
-[POS]: app 模块唯一的字符串资源。Compose UI 与 BoostNotification 统一从这里取文案。
+[OUTPUT]: 提供应用名、通知渠道与常驻通知、主界面、快捷设置磁贴标签与软件更新卡全部中文文案
+[POS]: app 模块唯一的字符串资源。Compose UI、BoostNotification 与 manifest 磁贴标签统一从这里取文案。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 -->
 <resources>
     <string name="app_name">OneAmp</string>
+    <string name="tile_label">OneAmp</string>
+    <string name="add_to_quick_settings">添加到控制中心</string>
 
     <string name="notification_channel_name">放大状态</string>
     <string name="notification_channel_description">常驻显示当前放大倍数与快捷关闭</string>

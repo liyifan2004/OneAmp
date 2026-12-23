@@ -1,5 +1,5 @@
-// [INPUT]: 依赖 Compose UI Test（createComposeRule、onNodeWithText、onAllNodesWithText、assertIsNotEnabled）、AndroidJUnit4、Robolectric @Config、MainScreen、BoostUiState/EffectStatus、GainPolicy、UpdateUiState/UpdatePhase 与 UpdateErrorKind
-// [OUTPUT]: 提供主界面文案测试：放大状态文案，以及软件更新卡在 IDLE/CHECKING/AVAILABLE/DOWNLOADING/VERIFYING/READY/INSTALLING_EXTERNAL/ERROR 各阶段的文案与按钮
+// [INPUT]: 依赖 Compose UI Test（createComposeRule、onNodeWithText、onAllNodesWithText、assertIsNotEnabled、performClick）、AndroidJUnit4、Robolectric @Config、MainScreen、BoostUiState/EffectStatus、GainPolicy、UpdateUiState/UpdatePhase 与 UpdateErrorKind
+// [OUTPUT]: 提供主界面文案测试：放大状态文案、设备卡「添加到控制中心」按钮回调，以及软件更新卡在 IDLE/CHECKING/AVAILABLE/DOWNLOADING/VERIFYING/READY/INSTALLING_EXTERNAL/ERROR 各阶段的文案与按钮
 // [POS]: app 界面状态文案单元测试。覆盖 02-MVP规格.md §6 与 03-自动更新规格.md §7 的文案表。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp.ui
@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.liyifan.oneamp.core.GainPolicy
 import com.liyifan.oneamp.core.UpdateErrorKind
@@ -32,6 +33,7 @@ class MainScreenTest {
         state: BoostUiState,
         updateState: UpdateUiState = UpdateUiState(currentVersionName = "0.1.0"),
         installPermissionGranted: Boolean = true,
+        onAddToQuickSettings: () -> Unit = {},
     ) {
         composeRule.setContent {
             OneAmpTheme {
@@ -42,9 +44,18 @@ class MainScreenTest {
                     onEnabledChange = {},
                     updateState = updateState,
                     installPermissionGranted = installPermissionGranted,
+                    onAddToQuickSettings = onAddToQuickSettings,
                 )
             }
         }
+    }
+
+    @Test
+    fun device_card_shows_add_to_quick_settings_button_and_invokes_callback() {
+        var clicked = false
+        render(idleBoost(), onAddToQuickSettings = { clicked = true })
+        composeRule.onNodeWithText("添加到控制中心").performClick()
+        assert(clicked)
     }
 
     private fun idleBoost(): BoostUiState = BoostUiState(
