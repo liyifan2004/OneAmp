@@ -9,6 +9,7 @@
 | `01-设计原则.md` | **第零原则**：审美优先，采用 Material 3 + 动态取色；禁止清单与看图验收 |
 | `02-MVP规格.md` | **MVP 唯一事实源**：范围、模型、规则 R1–R12、UI、门禁、任务卡 |
 | `03-自动更新规格.md` | **自动更新唯一事实源**：版本契约、检查 / 下载 / 校验 / 安装、更新卡 UI、发布脚本 |
+| `04-快捷设置磁贴规格.md` | **控制中心磁贴唯一事实源**：`BoostTileService`、磁贴展示映射、长按进 App、添加到控制中心 |
 | `core/` | 纯 Kotlin JVM：`GainPolicy`、`BoostSettings` + `BoostSettingsCodec`、`VersionNames`、`ReleaseLocation`、`ResumeDecision`、`UpdateErrorKind` + `retryable` |
 | `app/` | Android：`EffectController`、`BoostService`、`BootReceiver`、`SettingsStore`、Compose UI（含软件更新卡）、主题、`update/` 包（检查 / 下载 / 校验 / 安装 / 状态机） |
 | `scripts/gate.sh` | 一条命令跑完门禁 |
