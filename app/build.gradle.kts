@@ -30,7 +30,7 @@ gradle.taskGraph.whenReady {
     }
 }
 
-val appVersionCode = 3
+val appVersionCode = 4
 
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
