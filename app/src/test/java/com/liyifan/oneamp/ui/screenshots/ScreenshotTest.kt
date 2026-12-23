@@ -1,5 +1,5 @@
-// [INPUT]: 依赖 Compose UI Test（createComposeRule、onRoot）、AndroidJUnit4、Robolectric（@Config、@GraphicsMode）、Roborazzi（captureRoboImage）、OneAmpTheme、MainScreen、BoostUiState/EffectStatus 与 GainPolicy
-// [OUTPUT]: 导出 ScreenshotTest：记录浅色/深色 × 开启 200%/关闭 100% 共 4 张主界面截图
+// [INPUT]: 依赖 Compose UI Test（createComposeRule、onRoot）、AndroidJUnit4、Robolectric（@Config、@GraphicsMode）、Roborazzi（captureRoboImage）、OneAmpTheme、MainScreen、BoostUiState/EffectStatus、GainPolicy、UpdateUiState/UpdatePhase
+// [OUTPUT]: 导出 ScreenshotTest：记录浅色/深色 × 开启 200%/关闭 100% 共 4 张主界面截图，另增浅色软件更新卡 IDLE / AVAILABLE / DOWNLOADING 3 张
 // [POS]: ui/screenshots 的 Roborazzi 截图测试。仅在 recordRoborazzi/verifyRoborazzi 任务下执行；图片输出到 app/src/test/screenshots。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp.ui.screenshots
@@ -13,6 +13,8 @@ import com.liyifan.oneamp.state.BoostUiState
 import com.liyifan.oneamp.state.EffectStatus
 import com.liyifan.oneamp.ui.MainScreen
 import com.liyifan.oneamp.ui.theme.OneAmpTheme
+import com.liyifan.oneamp.update.UpdatePhase
+import com.liyifan.oneamp.update.UpdateUiState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,7 +44,12 @@ class ScreenshotTest {
         outputDeviceName = "内置扬声器",
     )
 
-    private fun render(state: BoostUiState) {
+    private fun idleUpdate() = UpdateUiState(
+        currentVersionName = "0.1.0",
+        phase = UpdatePhase.IDLE,
+    )
+
+    private fun render(state: BoostUiState, updateState: UpdateUiState = idleUpdate()) {
         composeRule.setContent {
             OneAmpTheme {
                 MainScreen(
@@ -50,6 +57,7 @@ class ScreenshotTest {
                     onPercentChange = {},
                     onPercentChangeFinished = {},
                     onEnabledChange = {},
+                    updateState = updateState,
                 )
             }
         }
@@ -79,5 +87,38 @@ class ScreenshotTest {
     fun boost_off_100_dark() {
         render(disabledAt100())
         composeRule.onRoot().captureRoboImage("boost_off_100_dark.png")
+    }
+
+    @Test
+    fun update_idle_light() {
+        render(enabledAt200(), idleUpdate())
+        composeRule.onRoot().captureRoboImage("update_idle_light.png")
+    }
+
+    @Test
+    fun update_available_light() {
+        render(
+            enabledAt200(),
+            UpdateUiState(
+                currentVersionName = "0.1.0",
+                phase = UpdatePhase.AVAILABLE,
+                availableVersionName = "0.2.0",
+            ),
+        )
+        composeRule.onRoot().captureRoboImage("update_available_light.png")
+    }
+
+    @Test
+    fun update_downloading_light() {
+        render(
+            enabledAt200(),
+            UpdateUiState(
+                currentVersionName = "0.1.0",
+                phase = UpdatePhase.DOWNLOADING,
+                availableVersionName = "0.2.0",
+                progress = 0.45f,
+            ),
+        )
+        composeRule.onRoot().captureRoboImage("update_downloading_light.png")
     }
 }

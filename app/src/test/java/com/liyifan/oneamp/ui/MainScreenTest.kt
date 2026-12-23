@@ -1,18 +1,22 @@
-// [INPUT]: 依赖 Compose UI Test（createComposeRule、onNodeWithText）、AndroidJUnit4、Robolectric @Config、MainScreen、BoostUiState/EffectStatus 与 GainPolicy
-// [OUTPUT]: 提供主界面文案测试：开启时显示百分比/dB/后台状态，关闭时显示已暂停，错误时显示不支持文案
-// [POS]: app 界面状态文案单元测试。覆盖 02-MVP规格.md §6 状态文案与 R10 数值显示。
+// [INPUT]: 依赖 Compose UI Test（createComposeRule、onNodeWithText、onAllNodesWithText、assertIsNotEnabled）、AndroidJUnit4、Robolectric @Config、MainScreen、BoostUiState/EffectStatus、GainPolicy、UpdateUiState/UpdatePhase 与 UpdateErrorKind
+// [OUTPUT]: 提供主界面文案测试：放大状态文案，以及软件更新卡在 IDLE/CHECKING/AVAILABLE/DOWNLOADING/VERIFYING/READY/INSTALLING_EXTERNAL/ERROR 各阶段的文案与按钮
+// [POS]: app 界面状态文案单元测试。覆盖 02-MVP规格.md §6 与 03-自动更新规格.md §7 的文案表。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp.ui
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.liyifan.oneamp.core.GainPolicy
+import com.liyifan.oneamp.core.UpdateErrorKind
 import com.liyifan.oneamp.state.BoostUiState
 import com.liyifan.oneamp.state.EffectStatus
 import com.liyifan.oneamp.ui.theme.OneAmpTheme
+import com.liyifan.oneamp.update.UpdatePhase
+import com.liyifan.oneamp.update.UpdateUiState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,7 +28,11 @@ class MainScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun render(state: BoostUiState) {
+    private fun render(
+        state: BoostUiState,
+        updateState: UpdateUiState = UpdateUiState(currentVersionName = "0.1.0"),
+        installPermissionGranted: Boolean = true,
+    ) {
         composeRule.setContent {
             OneAmpTheme {
                 MainScreen(
@@ -32,10 +40,20 @@ class MainScreenTest {
                     onPercentChange = {},
                     onPercentChangeFinished = {},
                     onEnabledChange = {},
+                    updateState = updateState,
+                    installPermissionGranted = installPermissionGranted,
                 )
             }
         }
     }
+
+    private fun idleBoost(): BoostUiState = BoostUiState(
+        enabled = false,
+        percent = 100,
+        effectiveMb = GainPolicy.mbFromPercent(100),
+        status = EffectStatus.IDLE,
+        outputDeviceName = "内置扬声器",
+    )
 
     @Test
     fun running_state_shows_percent_db_and_running_status() {
@@ -83,5 +101,118 @@ class MainScreenTest {
             ),
         )
         composeRule.onNodeWithText("本机不支持全局响度增强").assertExists()
+    }
+
+    @Test
+    fun update_idle_shows_current_version_and_check_button() {
+        render(idleBoost(), UpdateUiState(currentVersionName = "0.1.0", phase = UpdatePhase.IDLE))
+        composeRule.onNodeWithText("软件更新").assertExists()
+        composeRule.onNodeWithText("当前版本 0.1.0").assertExists()
+        composeRule.onNodeWithText("检查更新").assertExists()
+    }
+
+    @Test
+    fun update_checking_shows_copy_and_disabled_button() {
+        render(idleBoost(), UpdateUiState(currentVersionName = "0.1.0", phase = UpdatePhase.CHECKING))
+        composeRule.onNodeWithText("正在检查…").assertExists()
+        composeRule.onNodeWithText("检查更新").assertIsNotEnabled()
+    }
+
+    @Test
+    fun update_available_shows_version_download_and_skip() {
+        render(
+            idleBoost(),
+            UpdateUiState(
+                currentVersionName = "0.1.0",
+                phase = UpdatePhase.AVAILABLE,
+                availableVersionName = "0.2.0",
+            ),
+        )
+        composeRule.onNodeWithText("发现新版本 v0.2.0").assertExists()
+        composeRule.onNodeWithText("下载更新").assertExists()
+        composeRule.onNodeWithText("忽略此版本").assertExists()
+    }
+
+    @Test
+    fun update_downloading_shows_percent_and_cancel() {
+        render(
+            idleBoost(),
+            UpdateUiState(
+                currentVersionName = "0.1.0",
+                phase = UpdatePhase.DOWNLOADING,
+                availableVersionName = "0.2.0",
+                progress = 0.45f,
+            ),
+        )
+        composeRule.onNodeWithText("正在下载 v0.2.0 · 45%").assertExists()
+        composeRule.onNodeWithText("取消").assertExists()
+    }
+
+    @Test
+    fun update_verifying_shows_verifying_copy() {
+        render(
+            idleBoost(),
+            UpdateUiState(
+                currentVersionName = "0.1.0",
+                phase = UpdatePhase.VERIFYING,
+                availableVersionName = "0.2.0",
+            ),
+        )
+        composeRule.onNodeWithText("正在校验…").assertExists()
+    }
+
+    @Test
+    fun update_ready_shows_install_or_allow_install_by_permission() {
+        val readyState = UpdateUiState(
+            currentVersionName = "0.1.0",
+            phase = UpdatePhase.READY,
+            availableVersionName = "0.2.0",
+        )
+        render(idleBoost(), readyState, installPermissionGranted = true)
+        composeRule.onNodeWithText("安装更新").assertExists()
+    }
+
+    @Test
+    fun update_ready_without_permission_shows_allow_install() {
+        render(
+            idleBoost(),
+            UpdateUiState(
+                currentVersionName = "0.1.0",
+                phase = UpdatePhase.READY,
+                availableVersionName = "0.2.0",
+            ),
+            installPermissionGranted = false,
+        )
+        composeRule.onNodeWithText("允许安装").assertExists()
+        composeRule.onNodeWithText("安装更新").assertDoesNotExist()
+    }
+
+    @Test
+    fun update_installing_external_shows_reopen_installer() {
+        render(
+            idleBoost(),
+            UpdateUiState(
+                currentVersionName = "0.1.0",
+                phase = UpdatePhase.INSTALLING_EXTERNAL,
+                availableVersionName = "0.2.0",
+            ),
+        )
+        composeRule.onNodeWithText("已拉起系统安装器…").assertExists()
+        composeRule.onNodeWithText("重新打开安装器").assertExists()
+    }
+
+    @Test
+    fun update_error_shows_neutral_message_and_retry() {
+        render(
+            idleBoost(),
+            UpdateUiState(
+                currentVersionName = "0.1.0",
+                phase = UpdatePhase.ERROR,
+                availableVersionName = "0.2.0",
+                errorKind = UpdateErrorKind.DOWNLOAD_FAILED,
+            ),
+        )
+        composeRule.onNodeWithText("下载未能完成，请稍后再试").assertExists()
+        composeRule.onNodeWithText("重试").assertExists()
     }
 }

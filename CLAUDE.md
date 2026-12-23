@@ -9,12 +9,12 @@
 | `01-设计原则.md` | **第零原则**：审美优先，采用 Material 3 + 动态取色；禁止清单与看图验收 |
 | `02-MVP规格.md` | **MVP 唯一事实源**：范围、模型、规则 R1–R12、UI、门禁、任务卡 |
 | `03-自动更新规格.md` | **自动更新唯一事实源**：版本契约、检查 / 下载 / 校验 / 安装、更新卡 UI、发布脚本 |
-| `core/` | 纯 Kotlin JVM：`GainPolicy`、`BoostSettings` + `BoostSettingsCodec`、（M2 起）`VersionNames` / `ReleaseLocation` / `ResumeDecision` |
-| `app/` | Android：`EffectController`、`BoostService`、`BootReceiver`、`SettingsStore`、Compose UI、主题、（M2 起）`update/` 包 |
+| `core/` | 纯 Kotlin JVM：`GainPolicy`、`BoostSettings` + `BoostSettingsCodec`、`VersionNames`、`ReleaseLocation`、`ResumeDecision`、`UpdateErrorKind` + `retryable` |
+| `app/` | Android：`EffectController`、`BoostService`、`BootReceiver`、`SettingsStore`、Compose UI（含软件更新卡）、主题、`update/` 包（检查 / 下载 / 校验 / 安装 / 状态机） |
 | `scripts/gate.sh` | 一条命令跑完门禁 |
 | `scripts/check-deps.sh` | 依赖方向 + 网络边界（只允许 `app/update/` 内调网络；禁第三方网络库） |
 | `scripts/check-design.sh` | 第零原则自动门禁（禁自定义颜色/字号/形状/渐变） |
-| `scripts/release.sh` | 发布脚本（M2 新增；主控执行） |
+| `scripts/release.sh` | 发布脚本：递增 `appVersionCode`、写 `appVersionName`、门禁、assembleRelease、apksigner、tag、gh release、push（主控执行） |
 
 **签名**：`keystore.properties` + `keystore/oneamp-release.jks` 已在本地（gitignore，不入库）；`signingConfigs.release` 从它读取，缺失回退 debug 签名。**执行会话不要碰 keystore 文件、不要生成密钥。**
 
@@ -43,7 +43,7 @@ Gradle wrapper / AGP 8.13.2 / Kotlin 2.4.21 / Compose BOM 2026.06.00；`compileS
 1. **不改规格**。`01-设计原则.md` 与 `02-MVP规格.md` 只读；有疑问就在汇报里提问，最多 3 个问题，问完停下等回复。
 2. **第零原则优先**：审美 > 功能。界面只用 Material 3 官方组件 / 颜色 / 字体 / 形状令牌；不写颜色字面量、不自定义字号、不用渐变和手绘。
 3. **不越范围**。规格 §1「不做」里的东西一律不碰。
-4. **不联网**：不申请 `INTERNET` 权限，不引入联网库。
+4. **网络边界**：仅自动更新使用网络——`INTERNET` 权限只服务 GitHub Releases；`java.net` / 网络调用只能在 `app/src/main/java/com/liyifan/oneamp/update/` 内出现；不引入第三方网络库。
 5. **不碰别人的东西**：不动 `~/Projects` 下其他项目；**不动正在运行的模拟器**（不要 `adb install` / `adb shell` / kill emulator）。
 6. **不新增第三方依赖**，除非规格里写了。
 7. **不生成签名密钥**、不发版、不推送远端。

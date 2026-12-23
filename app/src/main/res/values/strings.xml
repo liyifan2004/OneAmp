@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 [INPUT]: 无外部依赖
-[OUTPUT]: 提供应用名、通知渠道与常驻通知、主界面全部中文文案
+[OUTPUT]: 提供应用名、通知渠道与常驻通知、主界面与软件更新卡全部中文文案
 [POS]: app 模块唯一的字符串资源。Compose UI 与 BoostNotification 统一从这里取文案。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 -->
@@ -21,4 +21,27 @@
     <string name="info_effect">效果器</string>
     <string name="info_effect_value">LoudnessEnhancer</string>
     <string name="info_output_device">输出设备</string>
+
+    <string name="update_section">软件更新</string>
+    <string name="update_current_version">当前版本 %1$s</string>
+    <string name="update_check">检查更新</string>
+    <string name="update_checking">正在检查…</string>
+    <string name="update_available">发现新版本 v%1$s</string>
+    <string name="update_download">下载更新</string>
+    <string name="update_skip">忽略此版本</string>
+    <string name="update_downloading">正在下载 v%1$s · %2$d%%</string>
+    <string name="update_downloading_unknown">正在下载 v%1$s</string>
+    <string name="update_cancel">取消</string>
+    <string name="update_verifying">正在校验…</string>
+    <string name="update_install">安装更新</string>
+    <string name="update_allow_install">允许安装</string>
+    <string name="update_installing_external">已拉起系统安装器…</string>
+    <string name="update_reopen_installer">重新打开安装器</string>
+    <string name="update_retry">重试</string>
+    <string name="update_error_network">网络不可用，请稍后再试</string>
+    <string name="update_error_check">暂时无法检查更新，请稍后再试</string>
+    <string name="update_error_download">下载未能完成，请稍后再试</string>
+    <string name="update_error_verify">安装包校验未通过，请稍后再试</string>
+    <string name="update_error_install">未能拉起系统安装器，请稍后再试</string>
+    <string name="update_error_generic">暂时无法更新，请稍后再试</string>
 </resources>

@@ -1,5 +1,5 @@
-// [INPUT]: 依赖 Compose Material3 官方组件与令牌、:core 的 GainPolicy、BoostUiState/EffectStatus 与 R.string
-// [OUTPUT]: 提供无状态单页界面 MainScreen：主数字与 dB、放大倍数卡（Slider + 开关 + 状态文案）、设备信息卡
+// [INPUT]: 依赖 Compose Material3 官方组件与令牌、:core 的 GainPolicy/UpdateErrorKind、BoostUiState/EffectStatus、UpdateUiState/UpdatePhase 与 R.string
+// [OUTPUT]: 提供无状态单页界面 MainScreen：主数字与 dB、放大倍数卡、设备信息卡、软件更新卡（按 UpdatePhase 渲染，回调来自 UpdateActions）
 // [POS]: app 唯一页面。MainActivity 负责状态收集与回调接线，截图测试直接渲染它；只使用 M3 组件与令牌，无自定义颜色/字号/形状。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp.ui
@@ -12,15 +12,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,9 +35,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.liyifan.oneamp.R
 import com.liyifan.oneamp.core.GainPolicy
+import com.liyifan.oneamp.core.UpdateErrorKind
 import com.liyifan.oneamp.state.BoostUiState
 import com.liyifan.oneamp.state.EffectStatus
+import com.liyifan.oneamp.update.UpdatePhase
+import com.liyifan.oneamp.update.UpdateUiState
 import kotlin.math.roundToInt
+
+private const val PERCENT_SCALE = 100f
+private const val MAX_PERCENT = 100
 
 @Composable
 fun MainScreen(
@@ -41,6 +51,9 @@ fun MainScreen(
     onPercentChange: (Int) -> Unit,
     onPercentChangeFinished: () -> Unit,
     onEnabledChange: (Boolean) -> Unit,
+    updateState: UpdateUiState,
+    updateActions: UpdateActions = UpdateActions(),
+    installPermissionGranted: Boolean = true,
 ) {
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
         Column(
@@ -61,6 +74,12 @@ fun MainScreen(
             )
             Spacer(Modifier.height(16.dp))
             DeviceCard(state)
+            Spacer(Modifier.height(16.dp))
+            UpdateCard(
+                state = updateState,
+                actions = updateActions,
+                installPermissionGranted = installPermissionGranted,
+            )
         }
     }
 }
@@ -182,6 +201,200 @@ private fun DeviceCard(state: BoostUiState) {
             )
         }
     }
+}
+
+@Composable
+private fun UpdateCard(
+    state: UpdateUiState,
+    actions: UpdateActions,
+    installPermissionGranted: Boolean,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            UpdateSectionTitle()
+            when (state.phase) {
+                UpdatePhase.IDLE, UpdatePhase.UP_TO_DATE -> IdleUpdateRow(state, actions)
+                UpdatePhase.CHECKING -> CheckingUpdateRow()
+                UpdatePhase.AVAILABLE -> AvailableUpdateBlock(state, actions)
+                UpdatePhase.DOWNLOADING -> DownloadingUpdateBlock(state, actions)
+                UpdatePhase.VERIFYING -> VerifyingUpdateRow()
+                UpdatePhase.READY -> ReadyUpdateRow(actions, installPermissionGranted)
+                UpdatePhase.INSTALLING_EXTERNAL -> InstallingExternalBlock(actions)
+                UpdatePhase.ERROR -> ErrorUpdateBlock(state, actions)
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateSectionTitle() {
+    Text(
+        text = stringResource(R.string.update_section),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+}
+
+@Composable
+private fun IdleUpdateRow(state: UpdateUiState, actions: UpdateActions) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.update_current_version, state.currentVersionName),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(onClick = actions.onCheck) {
+            Text(text = stringResource(R.string.update_check))
+        }
+    }
+}
+
+@Composable
+private fun CheckingUpdateRow() {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.update_checking),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(onClick = {}, enabled = false) {
+            Text(text = stringResource(R.string.update_check))
+        }
+    }
+}
+
+@Composable
+private fun AvailableUpdateBlock(state: UpdateUiState, actions: UpdateActions) {
+    Text(
+        text = stringResource(R.string.update_available, state.availableVersionName.orEmpty()),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(onClick = actions.onSkip) {
+            Text(text = stringResource(R.string.update_skip))
+        }
+        Spacer(Modifier.width(8.dp))
+        FilledTonalButton(onClick = actions.onDownload) {
+            Text(text = stringResource(R.string.update_download))
+        }
+    }
+}
+
+@Composable
+private fun DownloadingUpdateBlock(state: UpdateUiState, actions: UpdateActions) {
+    val versionName = state.availableVersionName.orEmpty()
+    val progress = state.progress
+    val percent = progress?.let { value -> (value * PERCENT_SCALE).roundToInt().coerceIn(0, MAX_PERCENT) }
+    Text(
+        text = if (percent != null) {
+            stringResource(R.string.update_downloading, versionName, percent)
+        } else {
+            stringResource(R.string.update_downloading_unknown, versionName)
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (progress != null) {
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    } else {
+        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End,
+    ) {
+        TextButton(onClick = actions.onCancel) {
+            Text(text = stringResource(R.string.update_cancel))
+        }
+    }
+}
+
+@Composable
+private fun VerifyingUpdateRow() {
+    Text(
+        text = stringResource(R.string.update_verifying),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun ReadyUpdateRow(actions: UpdateActions, installPermissionGranted: Boolean) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End,
+    ) {
+        FilledTonalButton(onClick = actions.onInstall) {
+            Text(
+                text = stringResource(
+                    if (installPermissionGranted) R.string.update_install else R.string.update_allow_install,
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun InstallingExternalBlock(actions: UpdateActions) {
+    Text(
+        text = stringResource(R.string.update_installing_external),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End,
+    ) {
+        TextButton(onClick = actions.onReopenInstaller) {
+            Text(text = stringResource(R.string.update_reopen_installer))
+        }
+    }
+}
+
+@Composable
+private fun ErrorUpdateBlock(state: UpdateUiState, actions: UpdateActions) {
+    Text(
+        text = updateErrorMessage(state.errorKind),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End,
+    ) {
+        TextButton(onClick = actions.onRetry) {
+            Text(text = stringResource(R.string.update_retry))
+        }
+    }
+}
+
+@Composable
+private fun updateErrorMessage(kind: UpdateErrorKind?): String = when (kind) {
+    UpdateErrorKind.NETWORK -> stringResource(R.string.update_error_network)
+    UpdateErrorKind.CHECK_FAILED, UpdateErrorKind.HTTP_PERMANENT -> stringResource(R.string.update_error_check)
+    UpdateErrorKind.DOWNLOAD_FAILED -> stringResource(R.string.update_error_download)
+    UpdateErrorKind.VERIFY_FAILED -> stringResource(R.string.update_error_verify)
+    UpdateErrorKind.INSTALL_FAILED -> stringResource(R.string.update_error_install)
+    null -> stringResource(R.string.update_error_generic)
 }
 
 @Composable

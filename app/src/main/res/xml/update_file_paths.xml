@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+[INPUT]: 无外部依赖
+[OUTPUT]: 只向 FileProvider 暴露 filesDir/updates/ 一个目录（name=updates）
+[POS]: FileProvider 路径白名单。UpdateInstaller 只通过它获取 update.apk 的 content URI；不暴露其他任何目录。
+[PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+-->
+<paths>
+    <files-path name="updates" path="updates/" />
+</paths>

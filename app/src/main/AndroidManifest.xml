@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-[INPUT]: 依赖 strings.xml 的 app_name、MainActivity、BoostService 与 BootReceiver
-[OUTPUT]: 声明 5 项权限（MODIFY_AUDIO_SETTINGS、POST_NOTIFICATIONS、FOREGROUND_SERVICE、FOREGROUND_SERVICE_SPECIAL_USE、RECEIVE_BOOT_COMPLETED，无联网权限）、MainActivity、specialUse 前台服务 BoostService 与开机/应用更新接收器 BootReceiver
-[POS]: app 模块的清单单一真相源。权限与组件按 02-MVP规格.md §5 声明；BoostService 的 specialUse 子类型为系统级响度增强。
+[INPUT]: 依赖 strings.xml 的 app_name、update_file_paths.xml、MainActivity、BoostService、BootReceiver 与 androidx.core.content.FileProvider
+[OUTPUT]: 声明 7 项权限（MODIFY_AUDIO_SETTINGS、POST_NOTIFICATIONS、FOREGROUND_SERVICE、FOREGROUND_SERVICE_SPECIAL_USE、RECEIVE_BOOT_COMPLETED、INTERNET、REQUEST_INSTALL_PACKAGES）、MainActivity、specialUse 前台服务 BoostService、开机/应用更新接收器 BootReceiver 与 FileProvider（authority ${applicationId}.fileprovider）
+[POS]: app 模块的清单单一真相源。INTERNET 与 REQUEST_INSTALL_PACKAGES 仅服务自动更新；FileProvider 只暴露 filesDir/updates/。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -12,6 +12,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:allowBackup="false"
@@ -44,6 +46,16 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_file_paths" />
+        </provider>
     </application>
 
 </manifest>
