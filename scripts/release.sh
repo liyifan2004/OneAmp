@@ -85,9 +85,9 @@ git add "$version_code_file" "$toml_file"
 git commit -m "chore(release): ${tag}"
 git tag -a "$tag" -m "OneAmp ${tag}"
 
-gh release create "$tag" "$apk" --title "OneAmp ${tag}" --notes "$notes"
-
 git push origin main
 git push origin "$tag"
+
+gh release create "$tag" "$apk" --title "OneAmp ${tag}" --notes "$notes"
 
 echo "release: 已发布 ${tag}（资产 app-release.apk）"
