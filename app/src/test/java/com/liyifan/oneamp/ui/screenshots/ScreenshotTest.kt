@@ -1,0 +1,83 @@
+// [INPUT]: 依赖 Compose UI Test（createComposeRule、onRoot）、AndroidJUnit4、Robolectric（@Config、@GraphicsMode）、Roborazzi（captureRoboImage）、OneAmpTheme、MainScreen、BoostUiState/EffectStatus 与 GainPolicy
+// [OUTPUT]: 导出 ScreenshotTest：记录浅色/深色 × 开启 200%/关闭 100% 共 4 张主界面截图
+// [POS]: ui/screenshots 的 Roborazzi 截图测试。仅在 recordRoborazzi/verifyRoborazzi 任务下执行；图片输出到 app/src/test/screenshots。
+// [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+package com.liyifan.oneamp.ui.screenshots
+
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.liyifan.oneamp.core.GainPolicy
+import com.liyifan.oneamp.state.BoostUiState
+import com.liyifan.oneamp.state.EffectStatus
+import com.liyifan.oneamp.ui.MainScreen
+import com.liyifan.oneamp.ui.theme.OneAmpTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "zh-rCN-w400dp-h800dp-xhdpi")
+class ScreenshotTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private fun enabledAt200() = BoostUiState(
+        enabled = true,
+        percent = 200,
+        effectiveMb = GainPolicy.mbFromPercent(200),
+        status = EffectStatus.RUNNING,
+        outputDeviceName = "内置扬声器",
+    )
+
+    private fun disabledAt100() = BoostUiState(
+        enabled = false,
+        percent = 100,
+        effectiveMb = GainPolicy.mbFromPercent(100),
+        status = EffectStatus.IDLE,
+        outputDeviceName = "内置扬声器",
+    )
+
+    private fun render(state: BoostUiState) {
+        composeRule.setContent {
+            OneAmpTheme {
+                MainScreen(
+                    state = state,
+                    onPercentChange = {},
+                    onPercentChangeFinished = {},
+                    onEnabledChange = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun boost_on_200_light() {
+        render(enabledAt200())
+        composeRule.onRoot().captureRoboImage("boost_on_200_light.png")
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "zh-rCN-w400dp-h800dp-night-xhdpi")
+    fun boost_on_200_dark() {
+        render(enabledAt200())
+        composeRule.onRoot().captureRoboImage("boost_on_200_dark.png")
+    }
+
+    @Test
+    fun boost_off_100_light() {
+        render(disabledAt100())
+        composeRule.onRoot().captureRoboImage("boost_off_100_light.png")
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "zh-rCN-w400dp-h800dp-night-xhdpi")
+    fun boost_off_100_dark() {
+        render(disabledAt100())
+        composeRule.onRoot().captureRoboImage("boost_off_100_dark.png")
+    }
+}

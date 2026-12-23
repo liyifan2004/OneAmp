@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+[INPUT]: 无外部依赖
+[OUTPUT]: 提供应用名、通知渠道与常驻通知、主界面全部中文文案
+[POS]: app 模块唯一的字符串资源。Compose UI 与 BoostNotification 统一从这里取文案。
+[PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+-->
+<resources>
+    <string name="app_name">OneAmp</string>
+
+    <string name="notification_channel_name">放大状态</string>
+    <string name="notification_channel_description">常驻显示当前放大倍数与快捷关闭</string>
+    <string name="notification_text">已放大 %1$s（%2$s）</string>
+    <string name="action_disable">关闭</string>
+
+    <string name="section_gain">放大倍数</string>
+    <string name="switch_enable">启用放大</string>
+    <string name="status_running">正在放大 · 后台常驻中</string>
+    <string name="status_unsupported">本机不支持全局响度增强</string>
+    <string name="status_paused">已暂停</string>
+    <string name="info_effect">效果器</string>
+    <string name="info_effect_value">LoudnessEnhancer</string>
+    <string name="info_output_device">输出设备</string>
+</resources>
