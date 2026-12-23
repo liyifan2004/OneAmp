@@ -1,0 +1,10 @@
+root = true
+
+[*.{kt,kts}]
+ktlint_code_style = intellij_idea
+# L3 文件头是单行长注释，行宽规则停用。
+max_line_length = off
+# 文件名按模块职责命名，不要求与单个声明同名。
+ktlint_standard_filename = disabled
+# 组合函数按 Compose 约定使用大驼峰。
+ktlint_function_naming_ignore_when_annotated_with = Composable

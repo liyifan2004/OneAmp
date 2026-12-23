@@ -1,0 +1,30 @@
+build:
+  maxIssues: 0
+
+naming:
+  FunctionNaming:
+    # 组合函数按 Compose 约定使用大驼峰。
+    ignoreAnnotated:
+      - Composable
+
+complexity:
+  TooManyFunctions:
+    # 引擎与工厂函数的私有分发帮手不计入公共 API 复杂度。
+    ignorePrivate: true
+  LongParameterList:
+    # 数据模型与测试夹具用命名默认参数，显式传参只覆盖差异字段。
+    ignoreDefaultParameters: true
+
+style:
+  MagicNumber:
+    # 主题色值与 Compose 尺寸常量以命名属性表达，不是散落魔法数字。
+    ignorePropertyDeclaration: true
+  ReturnCount:
+    max: 4
+    excludeGuardClauses: true
+  MaxLineLength:
+    # L3 文件头按 GEB 约定是单行长注释，行宽规则停用。
+    active: false
+  UnusedPrivateMember:
+    ignoreAnnotated:
+      - Preview
