@@ -24,5 +24,4 @@ object EngineNames {
     const val DYNAMICS_PROCESSING = "DynamicsProcessing"
     const val EQUALIZER = "Equalizer"
     const val LOUDNESS_ENHANCER = "LoudnessEnhancer"
-    const val DEFAULT = DYNAMICS_PROCESSING
 }

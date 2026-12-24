@@ -1,5 +1,5 @@
-// [INPUT]: 依赖 Android 的 Service/Handler/AudioManager/AudioDeviceCallback/ServiceInfo、ContextCompat、:core 的 GainPolicy、EffectController、OutputDeviceName、BoostNotification、SettingsStore 与 BoostState
-// [OUTPUT]: 提供前台服务 BoostService（specialUse）：START/UPDATE_GAIN/DISABLE 动作处理、按探测顺序应用引擎并回写 engineName、常驻通知、输出设备变化重建（R4）、失败延迟 300ms 重试 1 次（R12）、START_STICKY 自恢复（R5）与用户切换 Toast（D）
+// [INPUT]: 依赖 Android 的 Service/Handler/AudioManager/AudioDeviceCallback/ServiceInfo、ContextCompat、:core 的 GainPolicy、EffectController、OutputChannelCount、OutputDeviceName、BoostNotification、SettingsStore 与 BoostState
+// [OUTPUT]: 提供前台服务 BoostService（specialUse）：START/UPDATE_GAIN/DISABLE 动作处理、按持久化引擎偏好排序候选应用引擎并成功回写 engineName、常驻通知、输出设备变化重建（R4）、失败延迟 300ms 重试 1 次（R12）、START_STICKY 自恢复（R5）与用户切换 Toast（D）
 // [POS]: app 效果器与全局通道的唯一持有者（R1/R4/R5/R7/R11/R12）。onDestroy 先释放效果器并撤销通知；进程死亡后由系统以空 Intent 重启并读取设置恢复。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp.service
@@ -22,12 +22,13 @@ import com.liyifan.oneamp.core.ToastMessage
 import com.liyifan.oneamp.data.SettingsStore
 import com.liyifan.oneamp.effect.EffectController
 import com.liyifan.oneamp.effect.EffectException
+import com.liyifan.oneamp.effect.OutputChannelCount
 import com.liyifan.oneamp.effect.OutputDeviceName
 import com.liyifan.oneamp.state.BoostState
 import com.liyifan.oneamp.state.EffectStatus
 
 class BoostService : Service() {
-    private val effectController = EffectController()
+    private lateinit var effectController: EffectController
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var audioManager: AudioManager
     private lateinit var settingsStore: SettingsStore
@@ -48,6 +49,9 @@ class BoostService : Service() {
     override fun onCreate() {
         super.onCreate()
         audioManager = getSystemService(AudioManager::class.java)
+        effectController = EffectController(
+            EffectController.defaultCandidates { OutputChannelCount.current(audioManager) },
+        )
         settingsStore = SettingsStore(this)
         notification = BoostNotification(this)
         notification.ensureChannel()
@@ -165,7 +169,7 @@ class BoostService : Service() {
         handler.removeCallbacksAndMessages(null)
         val mb = GainPolicy.mbFromPercent(percent)
         try {
-            val applied = effectController.apply(percent)
+            val applied = effectController.apply(percent, settingsStore.loadEnginePreference())
             BoostState.update {
                 it.copy(
                     enabled = true,

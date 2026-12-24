@@ -1,5 +1,5 @@
-// [INPUT]: 依赖 JUnit、Robolectric（AndroidJUnit4/ApplicationProvider/Shadows/Robolectric）、BoostToggleActivity、SettingsStore、BoostState 与 BoostService
-// [OUTPUT]: 提供透明跳板测试：关闭态点击后按持久化 percent 开启并启动 BoostService START，开启态点击后走 DISABLE 动作停用并写回 enabled=false，跳板执行后自行结束
+// [INPUT]: 依赖 JUnit、Robolectric（AndroidJUnit4/ApplicationProvider/Shadows/Robolectric）、BoostToggleActivity、SettingsStore、BoostState/EffectStatus、BoostService 与 GainPolicy
+// [OUTPUT]: 提供透明跳板测试：关闭态点击后按持久化 percent 开启并启动 BoostService START，开启态点击后走 DISABLE 动作停用并写回 enabled=false，跳板执行后自行结束，失败回滚 BoostState 与增益回读基线
 // [POS]: app 冷启动跳板单元测试。覆盖 05-M4-体验修复.md C2/C4 的切换目标与命令路径。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp
@@ -8,6 +8,7 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.liyifan.oneamp.core.BoostSettings
+import com.liyifan.oneamp.core.GainPolicy
 import com.liyifan.oneamp.data.SettingsStore
 import com.liyifan.oneamp.service.BoostService
 import com.liyifan.oneamp.state.BoostState
@@ -44,6 +45,19 @@ class BoostToggleActivityTest {
         assertEquals(BoostService::class.java.name, started?.component?.className)
         assertEquals(BoostService.ACTION_START, started?.action)
         assertTrue(started?.getBooleanExtra(BoostService.EXTRA_USER_INITIATED, false) == true)
+    }
+
+    @Test
+    fun rollback_after_failure_clears_enabled_and_restores_idle_baseline() {
+        BoostState.update {
+            it.copy(enabled = true, percent = 250, status = EffectStatus.RUNNING, effectiveMb = 999)
+        }
+        BoostToggleActivity.rollbackState(application)
+        val state = BoostState.current()
+        assertFalse(state.enabled)
+        assertEquals(EffectStatus.IDLE, state.status)
+        assertEquals(250, state.percent)
+        assertEquals(GainPolicy.mbFromPercent(250), state.effectiveMb)
     }
 
     @Test

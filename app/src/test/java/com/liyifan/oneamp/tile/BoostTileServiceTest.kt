@@ -1,6 +1,6 @@
 // [INPUT]: 依赖 JUnit、Robolectric（AndroidJUnit4/ApplicationProvider/Robolectric/Shadows）、BoostTileService、SettingsStore、BoostState/EffectStatus 与 BoostService
-// [OUTPUT]: 提供 BoostTileService 测试：onClick 在关闭态按持久化 percent 开启并立即乐观显示目标态，在开启态走 DISABLE 动作停用并立即乐观显示已关闭，onStartListening 无磁贴时安全
-// [POS]: app 磁贴单元测试。覆盖 04-快捷设置磁贴规格.md T1/T2 的点击分支与状态同步入口。
+// [OUTPUT]: 提供 BoostTileService 测试：点击目标以进程内 enabled 为唯一依据（冷进程按持久化 percent 开启）、乐观更新目标态、onStartListening 按 enabled 与 error 展示
+// [POS]: app 磁贴单元测试。覆盖 04-快捷设置磁贴规格.md T1/T2 与 05-M4-体验修复.md §I.2 第 1/4/11 条。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp.tile
 
@@ -54,8 +54,20 @@ class BoostTileServiceTest {
     }
 
     @Test
-    fun click_when_enabled_disables_via_disable_action() {
-        SettingsStore(application).save(BoostSettings(enabled = true, percent = 200))
+    fun click_in_cold_process_targets_enable_with_persisted_percent() {
+        SettingsStore(application).save(BoostSettings(enabled = true, percent = 250))
+        val service = Robolectric.buildService(BoostTileService::class.java).create().get()
+        service.onClick()
+        val started = shadowOf(application).nextStartedService
+        assertEquals(BoostService.ACTION_START, started?.action)
+        val tile = service.qsTile
+        assertEquals(Tile.STATE_ACTIVE, tile?.state)
+        assertEquals("250%", tile?.subtitle)
+    }
+
+    @Test
+    fun click_when_state_enabled_disables_even_if_persisted_disabled() {
+        SettingsStore(application).save(BoostSettings(enabled = false, percent = 200))
         BoostState.update { it.copy(enabled = true, status = EffectStatus.RUNNING) }
         val service = Robolectric.buildService(BoostTileService::class.java).create().get()
         service.onClick()
@@ -83,6 +95,16 @@ class BoostTileServiceTest {
     }
 
     @Test
+    fun start_listening_shows_active_tile_when_enabled_and_idle() {
+        BoostState.update { it.copy(enabled = true, percent = 200, status = EffectStatus.IDLE) }
+        val service = Robolectric.buildService(BoostTileService::class.java).create().get()
+        service.onStartListening()
+        val tile = service.qsTile
+        assertEquals("200%", tile?.subtitle)
+        assertEquals(Tile.STATE_ACTIVE, tile?.state)
+    }
+
+    @Test
     fun start_listening_shows_inactive_tile_when_idle() {
         val service = Robolectric.buildService(BoostTileService::class.java).create().get()
         service.onStartListening()
@@ -93,8 +115,8 @@ class BoostTileServiceTest {
     }
 
     @Test
-    fun start_listening_shows_unavailable_subtitle_when_error() {
-        BoostState.update { it.copy(enabled = false, percent = 200, status = EffectStatus.ERROR) }
+    fun start_listening_shows_unavailable_subtitle_when_error_even_if_enabled() {
+        BoostState.update { it.copy(enabled = true, percent = 200, status = EffectStatus.ERROR) }
         val service = Robolectric.buildService(BoostTileService::class.java).create().get()
         service.onStartListening()
         val tile = service.qsTile

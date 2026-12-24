@@ -44,7 +44,6 @@ class ScreenshotTest {
         effectiveMb = GainPolicy.mbFromPercent(100),
         status = EffectStatus.IDLE,
         outputDeviceName = "内置扬声器",
-        engineName = "DynamicsProcessing",
     )
 
     private fun idleUpdate() = UpdateUiState(

@@ -1,6 +1,6 @@
-// [INPUT]: 依赖 android.media.audiofx.Equalizer 与 :core 的 GainPolicy.dbFromPercent/mbFromPercent
-// [OUTPUT]: 提供 EqualizerEngine：session 0 的 Equalizer，所有频段设到 clamp(round(db*100), bandLevelRange) mB，percent>100 时 enabled=true
-// [POS]: app 次选增益引擎（05-M4规格 A）。DynamicsProcessing 不可用时把整体电平抬到 dB 目标。
+// [INPUT]: 依赖 android.media.audiofx.Equalizer、android.util.Log 与 :core 的 GainPolicy.dbFromPercent/mbFromPercent
+// [OUTPUT]: 提供 equalizerBandTargetMillibels 纯规则（无正增益能力时抛 IllegalStateException）与 EqualizerEngine：session 0 的 Equalizer，所有频段设到目标 mB，percent>100 时 enabled=true
+// [POS]: app 次选增益引擎（05-M4规格 A、§I.2 第 7 条）。DynamicsProcessing 不可用时把整体电平抬到 dB 目标；无正增益能力时抛异常让 EffectController 回退下一引擎。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp.effect
 
@@ -8,6 +8,19 @@ import android.media.audiofx.Equalizer
 import android.util.Log
 import com.liyifan.oneamp.core.GainPolicy
 import kotlin.math.roundToInt
+
+internal fun equalizerBandTargetMillibels(gainDb: Float, minLevelMb: Int, maxLevelMb: Int, bandCount: Int): Int {
+    if (gainDb > 0f && (maxLevelMb <= 0 || bandCount <= 0)) {
+        error("Equalizer 无正增益能力")
+    }
+    val target = (gainDb * MILLIBELS_PER_DECIBEL).roundToInt().coerceIn(minLevelMb, maxLevelMb)
+    if (gainDb > 0f && target <= 0) {
+        error("Equalizer 无正增益能力")
+    }
+    return target
+}
+
+private const val MILLIBELS_PER_DECIBEL = 100.0
 
 class EqualizerEngine : BoostEngine {
     override val name: String = EngineNames.EQUALIZER
@@ -43,7 +56,7 @@ class EqualizerEngine : BoostEngine {
     private fun applyLevels(equalizer: Equalizer, gainDb: Float) {
         val range = equalizer.bandLevelRange
         val bands = equalizer.numberOfBands.toInt()
-        val target = (gainDb * MILLIBELS_PER_DECIBEL).roundToInt().coerceIn(range[0].toInt(), range[1].toInt())
+        val target = equalizerBandTargetMillibels(gainDb, range[0].toInt(), range[1].toInt(), bands)
         for (band in 0 until bands) {
             equalizer.setBandLevel(band.toShort(), target.toShort())
         }
@@ -63,7 +76,6 @@ class EqualizerEngine : BoostEngine {
     private companion object {
         const val PRIORITY = 0
         const val GLOBAL_SESSION = 0
-        const val MILLIBELS_PER_DECIBEL = 100.0
         const val FLAT_PERCENT = 100
         const val TAG = "EqualizerEngine"
     }

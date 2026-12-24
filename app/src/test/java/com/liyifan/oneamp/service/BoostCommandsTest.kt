@@ -100,4 +100,19 @@ class BoostCommandsTest {
         assertTrue(BoostState.current().enabled)
         assertEquals(352, BoostState.current().effectiveMb)
     }
+
+    @Test
+    fun reapply_engine_starts_service_when_enabled() {
+        SettingsStore(application).save(BoostSettings(enabled = true, percent = 200))
+        BoostCommands.reapplyEngine(application)
+        val started = shadowOf(application).nextStartedService
+        assertEquals(BoostService::class.java.name, started?.component?.className)
+        assertEquals(BoostService.ACTION_START, started?.action)
+    }
+
+    @Test
+    fun reapply_engine_does_not_start_service_when_disabled() {
+        BoostCommands.reapplyEngine(application)
+        assertNull(shadowOf(application).nextStartedService)
+    }
 }

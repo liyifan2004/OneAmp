@@ -1,16 +1,18 @@
-// [INPUT]: 依赖 Compose UI Test（createComposeRule、onNodeWithText、onAllNodesWithText、assertIsNotEnabled、performClick）、AndroidJUnit4、Robolectric @Config、MainScreen、BackgroundGuideState/Actions、BoostUiState/EffectStatus、GainPolicy、UpdateUiState/UpdatePhase 与 UpdateErrorKind
-// [OUTPUT]: 提供主界面测试：放大状态文案、engineName 显示、设备卡「添加到控制中心」与「后台与权限」按钮回调、后台与权限弹层打开态与三个操作回调，以及软件更新卡各阶段文案与按钮
+// [INPUT]: 依赖 Compose UI Test（createComposeRule、onNodeWithText、onAllNodesWithText、assertIsNotEnabled、assertIsEnabled、performClick）、AndroidJUnit4、Robolectric @Config、MainScreen、BackgroundGuideState/Actions、BoostUiState/EffectStatus、EnginePreference、GainPolicy、UpdateUiState/UpdatePhase 与 UpdateErrorKind
+// [OUTPUT]: 提供主界面测试：放大状态文案（含 100% 无放大）、engineName 空值显示「—」、设备卡按钮回调、更多设置弹层分组/已达成项禁用/引擎偏好切换回调，以及软件更新卡各阶段文案与按钮
 // [POS]: app 界面状态文案单元测试。覆盖 02-MVP规格.md §6 与 03-自动更新规格.md §7 的文案表。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp.ui
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.liyifan.oneamp.core.EnginePreference
 import com.liyifan.oneamp.core.GainPolicy
 import com.liyifan.oneamp.core.UpdateErrorKind
 import com.liyifan.oneamp.state.BoostUiState
@@ -110,6 +112,72 @@ class MainScreenTest {
     }
 
     @Test
+    fun empty_engine_name_shows_dash_placeholder() {
+        render(idleBoost())
+        composeRule.onNodeWithText("效果器").assertExists()
+        composeRule.onNodeWithText("—").assertExists()
+    }
+
+    @Test
+    fun enabled_at_100_percent_shows_flat_status_copy() {
+        render(
+            BoostUiState(
+                enabled = true,
+                percent = 100,
+                effectiveMb = GainPolicy.mbFromPercent(100),
+                status = EffectStatus.RUNNING,
+                outputDeviceName = "内置扬声器",
+            ),
+        )
+        composeRule.onNodeWithText("已开启 · 100% 无放大").assertExists()
+    }
+
+    @Test
+    fun guide_sheet_disables_completed_battery_and_notification_actions() {
+        render(
+            idleBoost(),
+            backgroundGuide = BackgroundGuideState(
+                visible = true,
+                batteryOptimizationIgnored = true,
+                notificationsGranted = true,
+            ),
+        )
+        composeRule.onNodeWithText("已允许").assertExists()
+        composeRule.onNodeWithText("已授权").assertExists()
+        composeRule.onNodeWithText("去允许").assertIsNotEnabled()
+        composeRule.onNodeWithText("允许通知").assertIsNotEnabled()
+        composeRule.onNodeWithText("打开应用信息").assertIsEnabled()
+    }
+
+    @Test
+    fun more_settings_sheet_shows_groups_and_cycles_engine_preference() {
+        var cycled = false
+        render(
+            idleBoost(),
+            backgroundGuide = BackgroundGuideState(
+                visible = true,
+                enginePreference = EnginePreference.EQUALIZER,
+            ),
+            backgroundGuideActions = BackgroundGuideActions(onCycleEnginePreference = { cycled = true }),
+        )
+        composeRule.onNodeWithText("更多设置").assertExists()
+        composeRule.onNodeWithText("排查").assertExists()
+        composeRule.onNodeWithText("效果器引擎").assertExists()
+        composeRule.onNodeWithText("Equalizer").assertExists()
+        composeRule.onNodeWithText("切换").performClick()
+        assert(cycled)
+    }
+
+    @Test
+    fun auto_engine_preference_shows_auto_label() {
+        render(
+            idleBoost(),
+            backgroundGuide = BackgroundGuideState(visible = true, enginePreference = EnginePreference.AUTO),
+        )
+        composeRule.onNodeWithText("自动").assertExists()
+    }
+
+    @Test
     fun running_state_shows_percent_db_and_running_status() {
         render(
             BoostUiState(
@@ -118,6 +186,7 @@ class MainScreenTest {
                 effectiveMb = GainPolicy.mbFromPercent(200),
                 status = EffectStatus.RUNNING,
                 outputDeviceName = "内置扬声器",
+                engineName = "DynamicsProcessing",
             ),
         )
         composeRule.onNodeWithText("200%").assertExists()

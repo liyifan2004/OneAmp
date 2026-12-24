@@ -1,5 +1,5 @@
-// [INPUT]: 依赖 Compose Material3 官方组件与令牌（含 ModalBottomSheet）、:core 的 GainPolicy/UpdateErrorKind、BoostUiState/EffectStatus、UpdateUiState/UpdatePhase、BackgroundGuideState/Actions 与 R.string
-// [OUTPUT]: 提供无状态单页界面 MainScreen：主数字与 dB、放大倍数卡、设备信息卡（效果器显示 state.engineName，底部「添加到控制中心」「后台与权限」两个 TextButton）、按 visible 渲染的 M3 ModalBottomSheet 后台与权限弹层、软件更新卡（按 UpdatePhase 渲染）
+// [INPUT]: 依赖 Compose Material3 官方组件与令牌（含 ModalBottomSheet）、:core 的 GainPolicy/UpdateErrorKind/EnginePreference、BoostUiState/EffectStatus、EngineNames、UpdateUiState/UpdatePhase、BackgroundGuideState/Actions 与 R.string
+// [OUTPUT]: 提供无状态单页界面 MainScreen：主数字与 dB、放大倍数卡（含 100% 无放大文案）、设备信息卡（效果器显示 state.engineName，空值显示「—」）、按 visible 渲染的 M3 ModalBottomSheet「更多设置」（后台与权限 + 排查两组，已达成项按钮禁用，效果器引擎切换）、软件更新卡（按 UpdatePhase 渲染）
 // [POS]: app 唯一页面。MainActivity 负责状态收集与回调接线，截图测试直接渲染它；只使用 M3 组件与令牌，无自定义颜色/字号/形状。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp.ui
@@ -27,6 +27,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,8 +37,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.liyifan.oneamp.R
+import com.liyifan.oneamp.core.EnginePreference
 import com.liyifan.oneamp.core.GainPolicy
 import com.liyifan.oneamp.core.UpdateErrorKind
+import com.liyifan.oneamp.effect.EngineNames
 import com.liyifan.oneamp.state.BoostUiState
 import com.liyifan.oneamp.state.EffectStatus
 import com.liyifan.oneamp.update.UpdatePhase
@@ -46,6 +49,7 @@ import kotlin.math.roundToInt
 
 private const val PERCENT_SCALE = 100f
 private const val MAX_PERCENT = 100
+private const val FLAT_PERCENT = 100
 
 @Composable
 fun MainScreen(
@@ -105,18 +109,21 @@ private fun BackgroundGuideSheet(
     state: BackgroundGuideState,
     actions: BackgroundGuideActions,
 ) {
-    ModalBottomSheet(onDismissRequest = actions.onDismissSheet) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = actions.onDismissSheet, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                text = stringResource(R.string.guide_title),
+                text = stringResource(R.string.more_settings_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+            SectionHeading(text = stringResource(R.string.background_permissions))
             GuideItem(
                 title = stringResource(R.string.guide_battery_title),
                 status = stringResource(
@@ -128,6 +135,7 @@ private fun BackgroundGuideSheet(
                 ),
                 actionLabel = stringResource(R.string.guide_battery_action),
                 onAction = actions.onRequestBatteryOptimization,
+                enabled = !state.batteryOptimizationIgnored,
             )
             GuideItem(
                 title = stringResource(R.string.guide_autostart_title),
@@ -146,10 +154,27 @@ private fun BackgroundGuideSheet(
                 ),
                 actionLabel = stringResource(R.string.guide_notification_action),
                 onAction = actions.onRequestNotificationPermission,
+                enabled = !state.notificationsGranted,
+            )
+            SectionHeading(text = stringResource(R.string.guide_group_debug))
+            GuideItem(
+                title = stringResource(R.string.engine_preference_title),
+                status = enginePreferenceLabel(state.enginePreference),
+                actionLabel = stringResource(R.string.engine_preference_cycle),
+                onAction = actions.onCycleEnginePreference,
             )
             Spacer(Modifier.height(24.dp))
         }
     }
+}
+
+@Composable
+private fun SectionHeading(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable
@@ -158,6 +183,7 @@ private fun GuideItem(
     status: String,
     actionLabel: String,
     onAction: () -> Unit,
+    enabled: Boolean = true,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
@@ -170,10 +196,18 @@ private fun GuideItem(
             Text(text = title, style = typography.titleMedium, color = colorScheme.onSurface)
             Text(text = status, style = typography.bodyMedium, color = colorScheme.onSurfaceVariant)
         }
-        TextButton(onClick = onAction) {
+        TextButton(onClick = onAction, enabled = enabled) {
             Text(text = actionLabel)
         }
     }
+}
+
+@Composable
+private fun enginePreferenceLabel(preference: EnginePreference): String = when (preference) {
+    EnginePreference.AUTO -> stringResource(R.string.engine_preference_auto)
+    EnginePreference.DYNAMICS_PROCESSING -> EngineNames.DYNAMICS_PROCESSING
+    EnginePreference.EQUALIZER -> EngineNames.EQUALIZER
+    EnginePreference.LOUDNESS_ENHANCER -> EngineNames.LOUDNESS_ENHANCER
 }
 
 @Composable
@@ -289,7 +323,7 @@ private fun DeviceCard(
         ) {
             InfoRow(
                 label = stringResource(R.string.info_effect),
-                value = state.engineName,
+                value = state.engineName.ifEmpty { stringResource(R.string.info_effect_none) },
             )
             InfoRow(
                 label = stringResource(R.string.info_output_device),
@@ -504,6 +538,7 @@ private fun updateErrorMessage(kind: UpdateErrorKind?): String = when (kind) {
 @Composable
 private fun statusText(state: BoostUiState): String = when {
     state.status == EffectStatus.ERROR -> stringResource(R.string.status_unsupported)
+    state.enabled && state.percent == FLAT_PERCENT -> stringResource(R.string.status_flat)
     state.enabled && state.status == EffectStatus.RUNNING -> stringResource(R.string.status_running)
     else -> stringResource(R.string.status_paused)
 }

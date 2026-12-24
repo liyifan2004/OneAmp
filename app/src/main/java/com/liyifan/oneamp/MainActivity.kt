@@ -1,6 +1,6 @@
-// [INPUT]: 依赖 ComponentActivity、ActivityResultContracts.RequestPermission、Compose 的 setContent/collectAsState/LaunchedEffect/mutableStateOf、OneAmpTheme、MainScreen/UpdateActions/BackgroundGuideState/BackgroundGuideActions、BoostState/BoostUiState/EffectStatus、BoostCommands、BoostToast、GuideStore、UpdateManager、StatusBarManager/Icon/PendingIntent、PowerManager、Settings 与 BoostTileService
-// [OUTPUT]: 提供 MainActivity：收集 BoostState 与 UpdateManager.state 渲染 MainScreen，接线滑杆/开关、添加到控制中心、后台与权限弹层（电池优化/应用信息/通知权限）与更新卡回调，首次开启前请求 POST_NOTIFICATIONS（R8，被拒仍开启），首次成功开启且未允许电池优化时自动弹一次弹层（E4），恢复时刷新输出设备名、权限状态并调用 UpdateManager.onForeground
-// [POS]: app 入口 Activity，也是系统长按磁贴打开的 QS_TILE_PREFERENCES 入口（T4）。不直接持有效果器；放大状态经 BoostCommands，更新状态经 UpdateManager 单例。
+// [INPUT]: 依赖 ComponentActivity、ActivityResultContracts.RequestPermission、Compose 的 setContent/collectAsState/LaunchedEffect/mutableStateOf、OneAmpTheme、MainScreen/UpdateActions/BackgroundGuideState/BackgroundGuideActions/rememberGuideSheetVisible、BoostState/BoostUiState/EffectStatus、BoostCommands、BoostToast、GuideStore、SettingsStore、EnginePreference、UpdateManager、StatusBarManager/Icon/PendingIntent、PowerManager、Settings 与 BoostTileService
+// [OUTPUT]: 提供 MainActivity：收集 BoostState 与 UpdateManager.state 渲染 MainScreen，接线滑杆/开关、添加到控制中心、更多设置弹层（电池优化/应用信息/通知权限 + 引擎偏好循环切换并立即重应用）与更新卡回调，引导弹层可见态用可保存状态在旋转后保留（§I.2 第 10 条），首次开启前请求 POST_NOTIFICATIONS（R8，被拒仍开启），首次成功开启且未允许电池优化时自动弹一次弹层（E4），恢复时刷新输出设备名、权限状态并调用 UpdateManager.onForeground
+// [POS]: app 入口 Activity，也是系统长按磁贴打开的 QS_TILE_PREFERENCES 入口（T4）。不直接持有效果器；放大状态经 BoostCommands，引擎偏好经 SettingsStore，更新状态经 UpdateManager 单例。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp
 
@@ -26,9 +26,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import com.liyifan.oneamp.core.EnginePreference
 import com.liyifan.oneamp.core.ToastMessage
 import com.liyifan.oneamp.core.ToggleToast
 import com.liyifan.oneamp.data.GuideStore
+import com.liyifan.oneamp.data.SettingsStore
 import com.liyifan.oneamp.service.BoostCommands
 import com.liyifan.oneamp.service.BoostToast
 import com.liyifan.oneamp.state.BoostState
@@ -39,15 +41,16 @@ import com.liyifan.oneamp.ui.BackgroundGuideActions
 import com.liyifan.oneamp.ui.BackgroundGuideState
 import com.liyifan.oneamp.ui.MainScreen
 import com.liyifan.oneamp.ui.UpdateActions
+import com.liyifan.oneamp.ui.rememberGuideSheetVisible
 import com.liyifan.oneamp.ui.theme.OneAmpTheme
 import com.liyifan.oneamp.update.UpdateManager
 
 class MainActivity : ComponentActivity() {
     private var pendingEnable = false
     private var installPermissionGranted by mutableStateOf(true)
-    private var backgroundGuideVisible by mutableStateOf(false)
     private var batteryOptimizationIgnored by mutableStateOf(false)
     private var notificationsGranted by mutableStateOf(false)
+    private var enginePreference by mutableStateOf(EnginePreference.AUTO)
     private val guideStore: GuideStore by lazy { GuideStore(this) }
     private val updateManager: UpdateManager by lazy { UpdateManager.start(this) }
 
@@ -64,13 +67,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         BoostCommands.syncState(this)
+        enginePreference = SettingsStore(this).loadEnginePreference()
         installPermissionGranted = updateManager.canInstallUpdates()
         setContent {
             OneAmpTheme {
                 val state by BoostState.state.collectAsState()
                 val updateState by updateManager.state.collectAsState()
+                val backgroundGuideVisible = rememberGuideSheetVisible()
                 LaunchedEffect(state.enabled, state.status) {
-                    maybeShowBatteryGuideOnFirstSuccess(state)
+                    if (shouldShowBatteryGuideOnFirstSuccess(state)) {
+                        refreshGuideStates()
+                        backgroundGuideVisible.value = true
+                    }
                 }
                 MainScreen(
                     state = state,
@@ -92,16 +100,21 @@ class MainActivity : ComponentActivity() {
                     installPermissionGranted = installPermissionGranted,
                     onAddToQuickSettings = ::addToQuickSettings,
                     backgroundGuide = BackgroundGuideState(
-                        visible = backgroundGuideVisible,
+                        visible = backgroundGuideVisible.value,
                         batteryOptimizationIgnored = batteryOptimizationIgnored,
                         notificationsGranted = notificationsGranted,
+                        enginePreference = enginePreference,
                     ),
                     backgroundGuideActions = BackgroundGuideActions(
-                        onOpenSheet = ::openBackgroundGuide,
-                        onDismissSheet = { backgroundGuideVisible = false },
+                        onOpenSheet = {
+                            refreshGuideStates()
+                            backgroundGuideVisible.value = true
+                        },
+                        onDismissSheet = { backgroundGuideVisible.value = false },
                         onRequestBatteryOptimization = ::requestBatteryOptimization,
                         onOpenAppDetails = ::openAppDetails,
                         onRequestNotificationPermission = ::requestNotificationPermission,
+                        onCycleEnginePreference = ::cycleEnginePreference,
                     ),
                 )
             }
@@ -138,9 +151,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun openBackgroundGuide() {
-        refreshGuideStates()
-        backgroundGuideVisible = true
+    private fun cycleEnginePreference() {
+        val next = enginePreference.next()
+        enginePreference = next
+        SettingsStore(this).saveEnginePreference(next)
+        BoostCommands.reapplyEngine(this)
     }
 
     private fun refreshGuideStates() {
@@ -148,13 +163,13 @@ class MainActivity : ComponentActivity() {
         notificationsGranted = hasNotificationPermission()
     }
 
-    private fun maybeShowBatteryGuideOnFirstSuccess(state: BoostUiState) {
+    private fun shouldShowBatteryGuideOnFirstSuccess(state: BoostUiState): Boolean {
         val running = state.enabled && state.status == EffectStatus.RUNNING
         if (!running || guideStore.isBatteryGuideShown() || isIgnoringBatteryOptimizations()) {
-            return
+            return false
         }
         guideStore.markBatteryGuideShown()
-        openBackgroundGuide()
+        return true
     }
 
     private fun isIgnoringBatteryOptimizations(): Boolean {

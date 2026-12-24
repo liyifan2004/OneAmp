@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 [INPUT]: 无外部依赖
-[OUTPUT]: 提供应用名、通知渠道与常驻通知、主界面、快捷设置磁贴标签、切换 Toast、后台与权限底部弹层与软件更新卡全部中文文案
+[OUTPUT]: 提供应用名、通知渠道与常驻通知、主界面（含效果器空值占位与 100% 无放大文案）、快捷设置磁贴标签、切换 Toast、更多设置底部弹层（后台与权限 + 排查引擎偏好）与软件更新卡全部中文文案
 [POS]: app 模块唯一的字符串资源。Compose UI、BoostNotification 与 manifest 磁贴标签统一从这里取文案。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 -->
@@ -15,7 +15,11 @@
     <string name="toast_disabled">OneAmp 已关闭</string>
     <string name="toast_unsupported">OneAmp：本机不支持</string>
 
-    <string name="guide_title">后台与权限</string>
+    <string name="more_settings_title">更多设置</string>
+    <string name="guide_group_debug">排查</string>
+    <string name="engine_preference_title">效果器引擎</string>
+    <string name="engine_preference_cycle">切换</string>
+    <string name="engine_preference_auto">自动</string>
     <string name="guide_battery_title">电池优化</string>
     <string name="guide_battery_allowed">已允许</string>
     <string name="guide_battery_denied">未允许</string>
@@ -36,9 +40,11 @@
     <string name="section_gain">放大倍数</string>
     <string name="switch_enable">启用放大</string>
     <string name="status_running">正在放大 · 后台常驻中</string>
+    <string name="status_flat">已开启 · 100% 无放大</string>
     <string name="status_unsupported">本机不支持全局响度增强</string>
     <string name="status_paused">已暂停</string>
     <string name="info_effect">效果器</string>
+    <string name="info_effect_none">—</string>
     <string name="info_output_device">输出设备</string>
 
     <string name="update_section">软件更新</string>

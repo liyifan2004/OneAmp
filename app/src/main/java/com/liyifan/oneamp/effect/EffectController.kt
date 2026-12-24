@@ -1,23 +1,29 @@
-// [INPUT]: 依赖 android.util.Log、BoostEngine/EngineFactory/EngineState/EngineNames 与 DynamicsProcessingEngine/EqualizerEngine/LoudnessEnhancerEngine
-// [OUTPUT]: 提供 EffectException 与 EffectController：apply 按 DynamicsProcessing → Equalizer → LoudnessEnhancer 顺序探测，第一个构造+启用成功者生效并返回 EngineState；updateGain 更新当前引擎；release 释放；构造可注入虚拟工厂便于单测探测顺序
-// [POS]: app 效果器唯一封装（05-M4规格 A1–A6）。BoostService 独占调用它；同一时刻只挂一个引擎，切换与失败候选都先释放（R11）。
+// [INPUT]: 依赖 android.util.Log、:core 的 EnginePreference、BoostEngine/EngineFactory/EngineState/EngineNames 与 DynamicsProcessingEngine/EqualizerEngine/LoudnessEnhancerEngine/OutputChannelCount
+// [OUTPUT]: 提供 EffectException、EngineCandidate 与 EffectController：apply 按引擎偏好排序候选（非 AUTO 先试选定引擎，失败回退 AUTO 顺序），第一个构造+启用成功者生效并返回 EngineState；updateGain 更新当前引擎；release 释放；候选列表可注入便于单测
+// [POS]: app 效果器唯一封装（05-M4规格 A1–A6、§J）。BoostService 独占调用它；同一时刻只挂一个引擎，切换与失败候选都先释放（R11）。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp.effect
 
 import android.util.Log
+import com.liyifan.oneamp.core.EnginePreference
 
 class EffectException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
+data class EngineCandidate(
+    val preference: EnginePreference,
+    val factory: EngineFactory,
+)
+
 class EffectController(
-    private val factories: List<EngineFactory> = defaultFactories(),
+    private val candidates: List<EngineCandidate> = defaultCandidates(),
 ) {
     private var engine: BoostEngine? = null
 
-    fun apply(percent: Int): EngineState {
+    fun apply(percent: Int, preference: EnginePreference = EnginePreference.AUTO): EngineState {
         release()
         var lastError: RuntimeException? = null
-        for (factory in factories) {
-            when (val attempt = tryEngine(factory, percent)) {
+        for (candidate in orderCandidates(preference)) {
+            when (val attempt = tryEngine(candidate.factory, percent)) {
                 is EngineAttempt.Applied -> {
                     engine = attempt.engine
                     return EngineState(attempt.engine.name, attempt.effectiveMb)
@@ -26,6 +32,14 @@ class EffectController(
             }
         }
         throw EffectException("启用全局响度增强失败", lastError)
+    }
+
+    private fun orderCandidates(preference: EnginePreference): List<EngineCandidate> {
+        if (preference == EnginePreference.AUTO) {
+            return candidates
+        }
+        val preferred = candidates.firstOrNull { it.preference == preference } ?: return candidates
+        return listOf(preferred) + candidates.filter { it.preference != preference }
     }
 
     @Suppress("TooGenericExceptionCaught")
@@ -83,10 +97,12 @@ class EffectController(
     companion object {
         private const val TAG = "EffectController"
 
-        fun defaultFactories(): List<EngineFactory> = listOf(
-            EngineFactory { DynamicsProcessingEngine() },
-            EngineFactory { EqualizerEngine() },
-            EngineFactory { LoudnessEnhancerEngine() },
+        fun defaultCandidates(
+            channelCount: () -> Int = { OutputChannelCount.FALLBACK },
+        ): List<EngineCandidate> = listOf(
+            EngineCandidate(EnginePreference.DYNAMICS_PROCESSING) { DynamicsProcessingEngine(channelCount) },
+            EngineCandidate(EnginePreference.EQUALIZER) { EqualizerEngine() },
+            EngineCandidate(EnginePreference.LOUDNESS_ENHANCER) { LoudnessEnhancerEngine() },
         )
     }
 }
