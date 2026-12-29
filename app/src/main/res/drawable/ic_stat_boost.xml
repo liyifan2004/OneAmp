@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+[INPUT]: 无外部依赖；纯白描边（通知小图标由系统按 alpha 着色）
+[OUTPUT]: 24dp 通知小图标：与磁贴同款的「超格音量柱」三柱 + 刻度线图形
+[POS]: 常驻通知（BoostNotification.setSmallIcon）专用；与磁贴图标保持同一品牌图形，替代原先的系统静音锁图标。
+[PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M3.5,8.5 H13.7"
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M6.5,20.3 V14.6 M11.25,20.3 V10.8 M16,20.3 V3.8"
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+</vector>

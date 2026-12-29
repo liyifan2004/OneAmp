@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-[INPUT]: 依赖系统主题属性 ?android:attr/colorControlNormal 着色
-[OUTPUT]: 供快捷设置磁贴与「添加到控制中心」弹窗使用的 24dp volume_up 矢量图标（Material Symbols volume_up 路径，Apache 2.0）
+[INPUT]: 无外部依赖；颜色由系统的 ?android:attr/colorControlNormal 着色
+[OUTPUT]: 24dp 磁贴图标「超格音量柱」：三根递增圆角柱 + 一条 100% 刻度横线，最高柱穿过横线
 [POS]: app 唯一的磁贴图标资源。manifest 的 BoostTileService.android:icon 与 MainActivity.requestAddTileService 共用；颜色由系统自动着色（T5）。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 -->
@@ -11,7 +11,16 @@
     android:viewportWidth="24"
     android:viewportHeight="24"
     android:tint="?android:attr/colorControlNormal">
+    <!-- 100% 刻度线：止于最高柱（中心 x=16，宽 3）左侧，最高柱「穿过」刻度 -->
     <path
-        android:fillColor="@android:color/white"
-        android:pathData="M3,9v6h4l5,5V4L7,9H3zM16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v8.05c1.48,-0.73 2.5,-2.25 2.5,-4.02zM14,3.23v2.06c2.89,0.86 5,3.54 5,6.71s-2.11,5.85 -5,6.71v2.06c4.01,-0.91 7,-4.49 7,-8.77s-2.99,-7.86 -7,-8.77z" />
+        android:pathData="M3.5,8.5 H13.7"
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round" />
+    <!-- 三根递增音量柱，底部对齐 y=20.3 -->
+    <path
+        android:pathData="M6.5,20.3 V14.6 M11.25,20.3 V10.8 M16,20.3 V3.8"
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
 </vector>

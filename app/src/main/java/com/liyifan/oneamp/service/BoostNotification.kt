@@ -50,7 +50,7 @@ class BoostNotification(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_silent_mode_off)
+            .setSmallIcon(R.drawable.ic_stat_boost)
             .setContentTitle(context.getString(R.string.app_name))
             .setContentText(context.getString(R.string.notification_text, percentText, dbText))
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
