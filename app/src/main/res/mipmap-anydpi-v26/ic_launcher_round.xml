@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+- [INPUT]: 同 ic_launcher.xml
+[OUTPUT]: 圆形自适应桌面图标（与 ic_launcher 相同三层）
+[POS]: manifest application android:roundIcon 引用
+[PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
+</adaptive-icon>

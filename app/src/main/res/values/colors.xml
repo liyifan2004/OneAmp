@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+- [INPUT]: 无
+[OUTPUT]: 提供 ic_launcher_background = #FBFBFA（OneFrame 家族纸底色）
+[POS]: 自适应图标背景层颜色（mipmap-anydpi-v26/ic_launcher 引用）
+[PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+-->
+<resources>
+    <color name="ic_launcher_background">#FBFBFA</color>
+</resources>
