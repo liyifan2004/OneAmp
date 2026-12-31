@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 [INPUT]: 无外部依赖
-[OUTPUT]: 提供应用名、通知渠道与常驻通知、主界面（含效果器空值占位与 100% 无放大文案）、快捷设置磁贴标签、切换 Toast、更多设置底部弹层（后台与权限 + 排查引擎偏好）与软件更新卡全部中文文案
+[OUTPUT]: 提供应用名、通知渠道与常驻通知、主界面（含 Hero 状态标签、切换引擎按钮、效果器空值占位与 100% 无放大文案）、快捷设置磁贴标签、切换 Toast、更多设置底部弹层（后台与权限 + 排查引擎偏好）与软件更新卡全部中文文案
 [POS]: app 模块唯一的字符串资源。Compose UI、BoostNotification 与 manifest 磁贴标签统一从这里取文案。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 -->
@@ -38,6 +38,9 @@
     <string name="action_disable">关闭</string>
 
     <string name="section_gain">放大倍数</string>
+    <string name="state_badge_enabled">已开启</string>
+    <string name="state_badge_unavailable">不可用</string>
+    <string name="switch_engine_action">去更多设置切换引擎</string>
     <string name="switch_enable">启用放大</string>
     <string name="status_running">正在放大 · 后台常驻中</string>
     <string name="status_flat">已开启 · 100% 无放大</string>

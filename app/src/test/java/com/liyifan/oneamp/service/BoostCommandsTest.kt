@@ -36,7 +36,10 @@ class BoostCommandsTest {
     @Test
     fun preview_percent_clamps_and_steps_without_persisting() {
         BoostCommands.previewPercent(303)
-        assertEquals(300, BoostState.current().percent)
+        assertEquals(305, BoostState.current().percent)
+        assertEquals(200, SettingsStore(application).load().percent)
+        BoostCommands.previewPercent(503)
+        assertEquals(500, BoostState.current().percent)
         assertEquals(200, SettingsStore(application).load().percent)
     }
 

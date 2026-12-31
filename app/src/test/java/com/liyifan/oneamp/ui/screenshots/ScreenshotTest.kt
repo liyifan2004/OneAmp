@@ -1,5 +1,5 @@
-// [INPUT]: 依赖 Compose UI Test（createComposeRule、onRoot、onNodeWithText/performClick）、AndroidJUnit4、Robolectric（@Config、@GraphicsMode）、Roborazzi（captureRoboImage）、OneAmpTheme、MainScreen、BackgroundGuideState、BoostUiState/EffectStatus、GainPolicy、UpdateUiState/UpdatePhase
-// [OUTPUT]: 导出 ScreenshotTest：记录浅色/深色 × 开启 200%/关闭 100% 共 4 张主界面截图，软件更新卡 IDLE / AVAILABLE / DOWNLOADING 浅色 3 张，以及浅色后台与权限 bottom sheet 打开态 1 张
+// [INPUT]: 依赖 Compose UI Test（createComposeRule、onRoot）、AndroidJUnit4、Robolectric（@Config、@GraphicsMode）、Roborazzi（captureRoboImage）、OneAmpTheme、MainScreen、BackgroundGuideState、BoostUiState/EffectStatus、GainPolicy、UpdateUiState/UpdatePhase 与 UpdateErrorKind
+// [OUTPUT]: 导出 ScreenshotTest：记录浅色 8 张 + 深色 3 张共 11 张截图（开启 200%/关闭 100% 各浅深、开启 500% 浅色、ERROR 浅色、更新卡 IDLE/AVAILABLE/DOWNLOADING/READY/ERROR 浅色、更多设置弹层浅色）
 // [POS]: ui/screenshots 的 Roborazzi 截图测试。仅在 recordRoborazzi/verifyRoborazzi 任务下执行；图片输出到 app/src/test/screenshots。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp.ui.screenshots
@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.liyifan.oneamp.core.GainPolicy
+import com.liyifan.oneamp.core.UpdateErrorKind
 import com.liyifan.oneamp.state.BoostUiState
 import com.liyifan.oneamp.state.EffectStatus
 import com.liyifan.oneamp.ui.BackgroundGuideState
@@ -43,6 +44,23 @@ class ScreenshotTest {
         percent = 100,
         effectiveMb = GainPolicy.mbFromPercent(100),
         status = EffectStatus.IDLE,
+        outputDeviceName = "内置扬声器",
+    )
+
+    private fun enabledAt500() = BoostUiState(
+        enabled = true,
+        percent = 500,
+        effectiveMb = GainPolicy.mbFromPercent(500),
+        status = EffectStatus.RUNNING,
+        outputDeviceName = "内置扬声器",
+        engineName = "DynamicsProcessing",
+    )
+
+    private fun errorAt200() = BoostUiState(
+        enabled = false,
+        percent = 200,
+        effectiveMb = GainPolicy.mbFromPercent(200),
+        status = EffectStatus.ERROR,
         outputDeviceName = "内置扬声器",
     )
 
@@ -127,6 +145,45 @@ class ScreenshotTest {
             ),
         )
         composeRule.onRoot().captureRoboImage("update_downloading_light.png")
+    }
+
+    @Test
+    fun boost_on_500_light() {
+        render(enabledAt500())
+        composeRule.onRoot().captureRoboImage("boost_on_500_light.png")
+    }
+
+    @Test
+    fun boost_error_light() {
+        render(errorAt200())
+        composeRule.onRoot().captureRoboImage("boost_error_light.png")
+    }
+
+    @Test
+    fun update_ready_light() {
+        render(
+            enabledAt200(),
+            UpdateUiState(
+                currentVersionName = "0.1.0",
+                phase = UpdatePhase.READY,
+                availableVersionName = "0.2.0",
+            ),
+        )
+        composeRule.onRoot().captureRoboImage("update_ready_light.png")
+    }
+
+    @Test
+    fun update_error_light() {
+        render(
+            enabledAt200(),
+            UpdateUiState(
+                currentVersionName = "0.1.0",
+                phase = UpdatePhase.ERROR,
+                availableVersionName = "0.2.0",
+                errorKind = UpdateErrorKind.DOWNLOAD_FAILED,
+            ),
+        )
+        composeRule.onRoot().captureRoboImage("update_error_light.png")
     }
 
     @Test

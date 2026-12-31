@@ -1,12 +1,18 @@
-// [INPUT]: 依赖 Compose UI Test（createComposeRule、onNodeWithText、onAllNodesWithText、assertIsNotEnabled、assertIsEnabled、performClick）、AndroidJUnit4、Robolectric @Config、MainScreen、BackgroundGuideState/Actions、BoostUiState/EffectStatus、EnginePreference、GainPolicy、UpdateUiState/UpdatePhase 与 UpdateErrorKind
-// [OUTPUT]: 提供主界面测试：放大状态文案（含 100% 无放大）、engineName 空值显示「—」、设备卡按钮回调、更多设置弹层分组/已达成项禁用/引擎偏好切换回调，以及软件更新卡各阶段文案与按钮
+// [INPUT]: 依赖 Compose UI Test（createComposeRule、onNodeWithText、onAllNodesWithText、hasText、hasClickAction、assertIsSelected、assertIsNotSelected、assertIsNotEnabled、assertIsEnabled、performClick、SemanticsMatcher）与 SemanticsProperties、AndroidJUnit4、Robolectric @Config、MainScreen/crossedKeyLevel、BackgroundGuideState/Actions、BoostUiState/EffectStatus、EnginePreference、GainPolicy、UpdateUiState/UpdatePhase 与 UpdateErrorKind
+// [OUTPUT]: 提供主界面测试：Hero 状态标签与主数字、滑杆 stateDescription、快捷档位 FilterChip 选中与回调、跨关键档触觉判定、放大状态文案（含 100% 无放大）、ERROR 出路按钮、engineName 空值显示「—」、设备卡按钮回调、更多设置弹层分组/已达成项禁用/引擎偏好切换回调，以及软件更新卡各阶段文案与按钮
 // [POS]: app 界面状态文案单元测试。覆盖 02-MVP规格.md §6 与 03-自动更新规格.md §7 的文案表。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 package com.liyifan.oneamp.ui
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -20,6 +26,9 @@ import com.liyifan.oneamp.state.EffectStatus
 import com.liyifan.oneamp.ui.theme.OneAmpTheme
 import com.liyifan.oneamp.update.UpdatePhase
 import com.liyifan.oneamp.update.UpdateUiState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,6 +44,8 @@ class MainScreenTest {
         state: BoostUiState,
         updateState: UpdateUiState = UpdateUiState(currentVersionName = "0.1.0"),
         installPermissionGranted: Boolean = true,
+        onPercentChange: (Int) -> Unit = {},
+        onPercentChangeFinished: () -> Unit = {},
         onAddToQuickSettings: () -> Unit = {},
         backgroundGuide: BackgroundGuideState = BackgroundGuideState(),
         backgroundGuideActions: BackgroundGuideActions = BackgroundGuideActions(),
@@ -43,8 +54,8 @@ class MainScreenTest {
             OneAmpTheme {
                 MainScreen(
                     state = state,
-                    onPercentChange = {},
-                    onPercentChangeFinished = {},
+                    onPercentChange = onPercentChange,
+                    onPercentChangeFinished = onPercentChangeFinished,
                     onEnabledChange = {},
                     updateState = updateState,
                     installPermissionGranted = installPermissionGranted,
@@ -189,8 +200,9 @@ class MainScreenTest {
                 engineName = "DynamicsProcessing",
             ),
         )
-        composeRule.onNodeWithText("200%").assertExists()
+        composeRule.onAllNodesWithText("200%").assertCountEquals(2)
         composeRule.onNodeWithText("+6.0 dB").assertExists()
+        composeRule.onNodeWithText("已开启").assertExists()
         composeRule.onNodeWithText("正在放大 · 后台常驻中").assertExists()
         composeRule.onNodeWithText("DynamicsProcessing").assertExists()
         composeRule.onNodeWithText("内置扬声器").assertExists()
@@ -209,7 +221,7 @@ class MainScreenTest {
         )
         composeRule.onAllNodesWithText("100%").assertCountEquals(2)
         composeRule.onNodeWithText("+0.0 dB").assertExists()
-        composeRule.onNodeWithText("已暂停").assertExists()
+        composeRule.onAllNodesWithText("已暂停").assertCountEquals(2)
     }
 
     @Test
@@ -224,6 +236,79 @@ class MainScreenTest {
             ),
         )
         composeRule.onNodeWithText("本机不支持全局响度增强").assertExists()
+    }
+
+    @Test
+    fun running_at_500_percent_shows_hero_level_and_db() {
+        render(
+            BoostUiState(
+                enabled = true,
+                percent = 500,
+                effectiveMb = GainPolicy.mbFromPercent(500),
+                status = EffectStatus.RUNNING,
+                outputDeviceName = "内置扬声器",
+                engineName = "DynamicsProcessing",
+            ),
+        )
+        composeRule.onAllNodesWithText("500%").assertCountEquals(2)
+        composeRule.onNodeWithText("+14.0 dB").assertExists()
+        composeRule.onNodeWithText("已开启").assertExists()
+        composeRule.onNodeWithText("正在放大 · 后台常驻中").assertExists()
+    }
+
+    @Test
+    fun error_state_shows_unavailable_badge_and_switch_engine_button_opens_guide() {
+        var opened = false
+        render(
+            BoostUiState(
+                enabled = false,
+                percent = 200,
+                effectiveMb = GainPolicy.mbFromPercent(200),
+                status = EffectStatus.ERROR,
+                outputDeviceName = "内置扬声器",
+            ),
+            backgroundGuideActions = BackgroundGuideActions(onOpenSheet = { opened = true }),
+        )
+        composeRule.onNodeWithText("不可用").assertExists()
+        composeRule.onNodeWithText("去更多设置切换引擎").performClick()
+        assertTrue(opened)
+    }
+
+    @Test
+    fun slider_exposes_current_percent_as_state_description() {
+        render(idleBoost().copy(percent = 200))
+        val matcher = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "200%")
+        composeRule.onNode(matcher).assertExists()
+    }
+
+    @Test
+    fun quick_level_chips_report_selected_state_and_click_reports_percent_then_finishes() {
+        val changes = mutableListOf<Int>()
+        var finished = 0
+        render(
+            idleBoost().copy(percent = 200),
+            onPercentChange = { changes += it },
+            onPercentChangeFinished = { finished++ },
+        )
+        for (level in listOf(100, 200, 300, 400, 500)) {
+            composeRule.onNode(hasText("$level%") and hasClickAction()).assertExists()
+        }
+        composeRule.onNode(hasText("200%") and hasClickAction()).assertIsSelected()
+        composeRule.onNode(hasText("400%") and hasClickAction()).assertIsNotSelected()
+        composeRule.onNode(hasText("400%") and hasClickAction()).performClick()
+        assertEquals(listOf(400), changes)
+        assertEquals(1, finished)
+    }
+
+    @Test
+    fun crossed_key_level_detects_only_crossings() {
+        assertTrue(crossedKeyLevel(198, 202))
+        assertTrue(crossedKeyLevel(202, 198))
+        assertTrue(crossedKeyLevel(397, 400))
+        assertTrue(crossedKeyLevel(501, 498))
+        assertFalse(crossedKeyLevel(201, 203))
+        assertFalse(crossedKeyLevel(100, 101))
+        assertFalse(crossedKeyLevel(400, 400))
     }
 
     @Test

@@ -5,7 +5,7 @@ parent: ../CLAUDE.md
 members:
   build.gradle.kts: Android 应用模块构建（applicationId com.liyifan.oneamp，compileSdk 36，minSdk 26，targetSdk 36），versionCode 取 appVersionCode（起始 1，由 release.sh 递增），versionName 取 libs.versions.appVersionName，release 签名读 keystore.properties 缺失回退 debug，开启 BuildConfig，依赖 :core 与 Compose，启用 Roborazzi，截图输出到 src/test/screenshots
   src/main/AndroidManifest.xml: 应用清单，声明 8 项权限（含 INTERNET、REQUEST_INSTALL_PACKAGES、REQUEST_IGNORE_BATTERY_OPTIMIZATIONS）、application 类 OneAmpApplication、MainActivity（含 QS_TILE_PREFERENCES 入口）、无界面透明跳板 BoostToggleActivity（exported=false、excludeFromRecents、noHistory、Theme.Transparent）、specialUse 前台服务 BoostService、快捷设置磁贴服务 BoostTileService（BIND_QUICK_SETTINGS_TILE）、BootReceiver 与 FileProvider（只暴露 filesDir/updates/）
-  src/main/res/values/strings.xml: 应用名、磁贴标签、添加到控制中心、通知与主界面（含效果器空值占位与 100% 无放大文案）、切换 Toast、更多设置底部弹层（后台与权限 + 排查引擎偏好）、软件更新卡全部中文文案
+  src/main/res/values/strings.xml: 应用名、磁贴标签、添加到控制中心、通知与主界面（含 Hero 状态标签、切换引擎按钮、效果器空值占位与 100% 无放大文案）、切换 Toast、更多设置底部弹层（后台与权限 + 排查引擎偏好）、软件更新卡全部中文文案
   src/main/res/values/themes.xml: Theme.Transparent 透明无动画窗口主题，只服务 BoostToggleActivity 无界面跳板
   src/main/res/drawable/ic_tile_boost.xml: 24dp volume_up 矢量磁贴图标，tint 取 ?android:attr/colorControlNormal
   src/main/res/xml/update_file_paths.xml: FileProvider 路径白名单，只暴露 files-path updates/
@@ -29,7 +29,7 @@ members:
   src/main/java/com/liyifan/oneamp/service/BoostCommands.kt: 界面到持久化与服务的命令入口（syncState/refreshOutputDevice/previewPercent/commitPercent/setEnabled/disableViaService/reapplyEngine），开启失败不留脏持久化
   src/main/java/com/liyifan/oneamp/service/BoostToast.kt: 切换 Toast 文案映射与展示（ToastMessage → strings.xml）
   src/main/java/com/liyifan/oneamp/service/BootReceiver.kt: 开机与应用更新广播入口，enabled=true 时启动 BoostService
-  src/main/java/com/liyifan/oneamp/ui/MainScreen.kt: 单页无状态 M3 界面：主数字与 dB、放大倍数卡（含 100% 无放大文案）、设备信息卡（效果器显示 engineName，空值显示「—」，底部「添加到控制中心」「后台与权限」两个 TextButton）、按 visible 渲染的「更多设置」ModalBottomSheet（后台与权限 + 排查两组，已达成项按钮禁用，效果器引擎切换）、软件更新卡（按 UpdatePhase 渲染）
+  src/main/java/com/liyifan/oneamp/ui/MainScreen.kt: 单页无状态 M3 界面：Hero（titleLarge 标题 + 状态标签 + 同基线主数字与 dB）、放大倍数卡（100–500 滑杆含 stateDescription 与跨关键档 CLOCK_TICK 触觉、100/200/300/400/500 FilterChip 快捷档位、开关与状态文案、ERROR 时「去更多设置切换引擎」）、设备信息卡（效果器显示 engineName，空值显示「—」，底部「添加到控制中心」「后台与权限」两个 TextButton）、按 visible 渲染的「更多设置」ModalBottomSheet（后台与权限 + 排查两组，已达成项按钮禁用，效果器引擎切换）、软件更新卡（按 UpdatePhase 渲染），页面底部 24dp 留白
   src/main/java/com/liyifan/oneamp/ui/BackgroundGuideState.kt: 更多设置弹层状态 BackgroundGuideState（含 enginePreference）、回调集合 BackgroundGuideActions（含 onCycleEnginePreference）与 rememberGuideSheetVisible 可保存可见态
   src/main/java/com/liyifan/oneamp/ui/UpdateActions.kt: 更新卡回调集合（检查/下载/取消/忽略/安装/重新打开安装器/重试）
   src/main/java/com/liyifan/oneamp/ui/theme/OneAmpTheme.kt: Material 3 动态取色主题，跟随系统深浅色
@@ -59,7 +59,7 @@ members:
   src/test/java/com/liyifan/oneamp/service/BoostNotificationTest.kt: 常驻通知内容、渠道重要度与关闭动作测试
   src/test/java/com/liyifan/oneamp/service/BoostCommandsTest.kt: 命令入口的预览、落点持久化、开关、DISABLE 动作、reapplyEngine 与服务启动测试
   src/test/java/com/liyifan/oneamp/tile/BoostTileServiceTest.kt: 磁贴 onClick 以 BoostState 定方向（冷进程按持久化 percent 开启）、乐观展示、onStartListening 按 enabled/error 映射测试
-  src/test/java/com/liyifan/oneamp/ui/MainScreenTest.kt: 主界面放大状态文案（含 100% 无放大）、engineName 空值占位、设备卡按钮回调、更多设置弹层分组/已达成项禁用/引擎偏好切换与更新卡各 phase 文案/按钮测试
+  src/test/java/com/liyifan/oneamp/ui/MainScreenTest.kt: 主界面 Hero 状态标签与主数字、滑杆 stateDescription、快捷档位 FilterChip 选中与回调、跨关键档触觉判定、放大状态文案（含 100% 无放大）、ERROR 出路按钮、engineName 空值占位、设备卡按钮回调、更多设置弹层分组/已达成项禁用/引擎偏好切换与更新卡各 phase 文案/按钮测试
   src/test/java/com/liyifan/oneamp/ui/GuideSheetVisibilityTest.kt: 引导弹层可见态状态保存与恢复测试
   src/test/java/com/liyifan/oneamp/update/UrlPolicyTest.kt: URL 白名单、重定向解析与可重试状态码测试
   src/test/java/com/liyifan/oneamp/update/ProgressThrottleTest.kt: 进度节流规则测试
@@ -69,7 +69,7 @@ members:
   src/test/java/com/liyifan/oneamp/update/InstallPathPolicyTest.kt: 安装文件 canonical 路径断言测试
   src/test/java/com/liyifan/oneamp/update/UpdateInstallerTest.kt: 安装器目录外/缺失文件拒启测试
   src/test/java/com/liyifan/oneamp/update/UpdateManagerTest.kt: 状态机测试（节流、忽略/稍后、进度、取消、校验、安装引导与重试）
-  src/test/java/com/liyifan/oneamp/ui/screenshots/ScreenshotTest.kt: Roborazzi 截图测试，记录浅/深 × 开启 200%/关闭 100% 共 4 张，更新卡 IDLE/AVAILABLE/DOWNLOADING 浅色 3 张与后台与权限 bottom sheet 打开态浅色 1 张
-  src/test/screenshots/: Roborazzi 截图基线（boost_on_200_light、boost_on_200_dark、boost_off_100_light、boost_off_100_dark、update_idle_light、update_available_light、update_downloading_light、background_guide_light）
+  src/test/java/com/liyifan/oneamp/ui/screenshots/ScreenshotTest.kt: Roborazzi 截图测试，记录浅色 8 张 + 深色 3 张共 11 张：浅/深 × 开启 200% / 关闭 100%、开启 500%、ERROR 态、更新卡 IDLE/AVAILABLE/DOWNLOADING/READY/ERROR 浅色与更多设置弹层浅色
+  src/test/screenshots/: Roborazzi 截图基线 11 张（boost_on_200_light、boost_on_200_dark、boost_off_100_light、boost_off_100_dark、boost_on_500_light、boost_error_light、update_idle_light、update_available_light、update_downloading_light、update_ready_light、update_error_light、background_guide_light）
 
 protocol: 变更时更新此头部，然后检查 CLAUDE.md

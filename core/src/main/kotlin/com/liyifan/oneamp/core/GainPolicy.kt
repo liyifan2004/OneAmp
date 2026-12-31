@@ -12,9 +12,9 @@ import kotlin.math.roundToInt
 
 object GainPolicy {
     const val MIN_PERCENT = 100
-    const val MAX_PERCENT = 300
+    const val MAX_PERCENT = 500
     const val STEP_PERCENT = 5
-    val KEY_LEVELS = listOf(100, 150, 200, 250, 300)
+    val KEY_LEVELS = listOf(100, 150, 200, 250, 300, 400, 500)
 
     private const val MB_PER_DECADE = 2000.0
     private const val DECIBELS_PER_DECADE = 20.0

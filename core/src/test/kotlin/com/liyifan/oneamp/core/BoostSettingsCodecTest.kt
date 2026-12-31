@@ -24,6 +24,7 @@ class BoostSettingsCodecTest {
         assertEquals(BoostSettings(true, 200), BoostSettingsCodec.decode("enabled=true;percent=200"))
         assertEquals(BoostSettings(false, 100), BoostSettingsCodec.decode("enabled=false;percent=100"))
         assertEquals(BoostSettings(true, 300), BoostSettingsCodec.decode("enabled=true;percent=300"))
+        assertEquals(BoostSettings(true, 500), BoostSettingsCodec.decode("enabled=true;percent=500"))
     }
 
     @Test
@@ -63,7 +64,7 @@ class BoostSettingsCodecTest {
 
     @Test
     fun decode_clamps_out_of_range_percent() {
-        assertEquals(BoostSettings(true, 300), BoostSettingsCodec.decode("enabled=true;percent=999"))
+        assertEquals(BoostSettings(true, 500), BoostSettingsCodec.decode("enabled=true;percent=999"))
         assertEquals(BoostSettings(false, 100), BoostSettingsCodec.decode("enabled=false;percent=50"))
         assertEquals(BoostSettings(true, 100), BoostSettingsCodec.decode("enabled=true;percent=-10"))
     }

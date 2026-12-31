@@ -28,4 +28,11 @@ class DynamicsProcessingEngineTest {
         assertEquals(GainPolicy.mbFromPercent(300), engine.apply(300))
         engine.release()
     }
+
+    @Test
+    fun apply_500_percent_reports_1398_millibels_without_engine_cap() {
+        val engine = DynamicsProcessingEngine { 2 }
+        assertEquals(1398, engine.apply(500))
+        engine.release()
+    }
 }

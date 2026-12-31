@@ -44,4 +44,10 @@ class BoostNotificationTest {
         val notification = BoostNotification(application).build(300)
         assertEquals("已放大 300%（+9.5 dB）", notification.extras.getString(Notification.EXTRA_TEXT))
     }
+
+    @Test
+    fun build_formats_500_percent_from_logarithm() {
+        val notification = BoostNotification(application).build(500)
+        assertEquals("已放大 500%（+14.0 dB）", notification.extras.getString(Notification.EXTRA_TEXT))
+    }
 }

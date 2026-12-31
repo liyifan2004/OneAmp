@@ -25,6 +25,13 @@ class TilePresentationTest {
     }
 
     @Test
+    fun running_at_500_shows_500_percent_subtitle() {
+        val presentation = TilePresentation.of(TileEffectState.RUNNING, 500)
+        assertTrue(presentation.active)
+        assertEquals("500%", presentation.subtitle)
+    }
+
+    @Test
     fun error_shows_inactive_tile_with_unavailable_subtitle() {
         val presentation = TilePresentation.of(TileEffectState.ERROR, 200)
         assertEquals("OneAmp", presentation.label)
