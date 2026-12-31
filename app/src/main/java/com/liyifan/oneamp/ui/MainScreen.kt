@@ -60,6 +60,7 @@ import kotlin.math.roundToInt
 private const val PERCENT_SCALE = 100f
 private const val MAX_PERCENT = 100
 private const val FLAT_PERCENT = 100
+private const val PRESET_CHIPS_PER_ROW = 3
 private val QUICK_LEVELS = listOf(100, 200, 300, 400, 500)
 
 @Composable
@@ -395,6 +396,7 @@ internal fun crossedKeyLevel(fromPercent: Int, toPercent: Int): Boolean {
 @Composable
 private fun QuickLevelChips(percent: Int, onLevelSelect: (Int) -> Unit) {
     FlowRow(
+        maxItemsInEachRow = PRESET_CHIPS_PER_ROW,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
