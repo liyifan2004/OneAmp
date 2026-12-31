@@ -11,6 +11,7 @@
 | `03-自动更新规格.md` | **自动更新唯一事实源**：版本契约、检查 / 下载 / 校验 / 安装、更新卡 UI、发布脚本 |
 | `04-快捷设置磁贴规格.md` | **控制中心磁贴唯一事实源**：`BoostTileService`、磁贴展示映射、长按进 App、添加到控制中心 |
 | `05-M4-体验修复.md` | **M4 修复唯一事实源**：增益引擎（DynamicsProcessing → Equalizer → LoudnessEnhancer）、磁贴即时反馈与冷启动、Toast、后台与权限引导 |
+| `08-UIUX改版与500.md` | **M7 唯一事实源**：500% 倍率上限 + 首页 UI/UX 改版 + 11 张截图清单 |
 | `core/` | 纯 Kotlin JVM：`GainPolicy`、`BoostSettings` + `BoostSettingsCodec`、`TilePresentation`、`TileToggle`、`ToggleToast`、`EnginePreference`、`VersionNames`、`ReleaseLocation`、`ResumeDecision`、`UpdateErrorKind` + `retryable` |
 | `app/` | Android：`OneAmpApplication`、`MainActivity`、`BoostToggleActivity`（磁贴透明跳板）、`EffectController` + 三个增益引擎（DynamicsProcessing / Equalizer / LoudnessEnhancer）+ `OutputChannelCount`、`BoostService`、`BoostCommands`、`BoostToast`、`BootReceiver`、`SettingsStore`、`GuideStore`、Compose UI（含软件更新卡、「添加到控制中心」「后台与权限」及「更多设置」bottom sheet：后台与权限 + 排查引擎偏好）、主题、`tile/` 包（`BoostTileService` / `TileRefresh`）、`update/` 包（检查 / 下载 / 校验 / 安装 / 状态机） |
 | `scripts/gate.sh` | 一条命令跑完门禁 |

@@ -4,7 +4,7 @@
 
 ## 0. 一句话
 
-**系统级音量放大器——非 root，把整机输出声音放大到最高 300%，后台常驻无感。**
+**系统级音量放大器——非 root，把整机输出声音放大到最高 500%，后台常驻无感。**
 
 已验证的事实（2026-12-23，一加 15T / ColorOS 17 / Android 17）：`LoudnessEnhancer` 挂全局输出混音 **有效**（GOODEV Volume Booster 有效）；`DynamicsProcessing` 挂 session 0 **无效**（Wavelet 无效）。所以 MVP 只用 `LoudnessEnhancer`。
 
@@ -12,8 +12,8 @@
 
 ### 做（MVP）
 
-1. 总开关 + 增益滑杆 100–300%（步进 5%，接近关键档 100/150/200/250/300 时磁吸）
-2. 效果器：`LoudnessEnhancer(0)`（session 0 = 全局输出混音），`setTargetGain(mB)`；`mB = round(2000 · log10(percent/100))`（200%→602mB、300%→954mB）
+1. 总开关 + 增益滑杆 100–500%（步进 5%，接近关键档 100/150/200/250/300/400/500 时磁吸；2026-12-31 由 300 提到 500）
+2. 效果器：`LoudnessEnhancer(0)`（session 0 = 全局输出混音），`setTargetGain(mB)`；`mB = round(2000 · log10(percent/100))`（200%→602mB、300%→954mB、500%→1398mB）
 3. 前台服务常驻（`specialUse`）+ 常驻通知（显示当前百分比，带「关闭」动作）
 4. 持久化 `enabled + percent`；开机自动恢复（`BOOT_COMPLETED`）；应用更新后恢复（`MY_PACKAGE_REPLACED`）；进程被杀后 `START_STICKY` 重启并重新挂效果器
 5. 输出设备变化（蓝牙连/断、耳机插拔）→ 重建效果器并重应用当前增益
@@ -45,12 +45,12 @@
 ```kotlin
 object GainPolicy {
     const val MIN_PERCENT = 100
-    const val MAX_PERCENT = 300
+    const val MAX_PERCENT = 500
     const val STEP_PERCENT = 5
-    val KEY_LEVELS = listOf(100, 150, 200, 250, 300)
+    val KEY_LEVELS = listOf(100, 150, 200, 250, 300, 400, 500)
 
-    fun clampPercent(p: Int): Int   // 夹到 [100, 300]，并四舍五入到最近的 STEP_PERCENT 倍数
-    fun mbFromPercent(p: Int): Int  // round(2000 * log10(p / 100.0))：100→0，150→352，200→602，250→796，300→954
+    fun clampPercent(p: Int): Int   // 夹到 [100, 500]，并四舍五入到最近的 STEP_PERCENT 倍数
+    fun mbFromPercent(p: Int): Int  // round(2000 * log10(p / 100.0))：100→0，150→352，200→602，250→796，300→954，500→1398
     fun percentFromMb(mb: Int): Int // round(100 * 10^(mb / 2000.0)) 后再 clampPercent
     fun snapToKeyLevel(p: Int, threshold: Int = 3): Int  // 距某关键档 ≤ threshold 个百分点则吸附到该档，否则原值
     fun formatPercent(p: Int): String // "200%"
@@ -103,6 +103,8 @@ object BoostSettingsCodec {
 
 ## 6. UI（遵循 `01-设计原则.md`，文案待用户审）
 
+> 2026-12-31 起，UI 版式以 `08-UIUX改版与500.md` §B 为准（本节保留为初版记录）。
+
 ```
 Scaffold(containerColor = colorScheme.background)
  └ Column(fillMaxSize, padding(horizontal = 24.dp))
@@ -115,8 +117,8 @@ Scaffold(containerColor = colorScheme.background)
      Card {
         Column(padding 20.dp) {
            Text("放大倍数", style = titleMedium)
-           Slider(value = percent, range = 100f..300f, onValueChange, onValueChangeFinished = snapToKeyLevel)
-           Row(SpaceBetween) { Text("100%", labelSmall, onSurfaceVariant); Text("300%", …) }
+           Slider(value = percent, range = 100f..500f, onValueChange, onValueChangeFinished = snapToKeyLevel)
+           Row(SpaceBetween) { Text("100%", labelSmall, onSurfaceVariant); Text("500%", …) }
            HorizontalDivider()
            Row(SpaceBetween, CenterVertically) {
               Column { Text("启用放大", titleMedium); Text(状态文案, bodySmall, onSurfaceVariant) }
